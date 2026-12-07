@@ -4,6 +4,7 @@ import { SIGNS, SHAPES, MONTH, YEAR, photoUrl, currentSignIndex, loadLiveForecas
 import { createStage } from './gl/stage.js';
 import { createMedallion, placeMedallion } from './gl/medallion.js';
 import { createNailSet } from './gl/nailset.js';
+import { createCard } from './gl/card.js';
 
 /* ---------- helpers ---------- */
 const $ = (id) => document.getElementById(id);
@@ -39,6 +40,8 @@ const meds = SIGNS.map((s) => {
 });
 const nailSet = createNailSet();
 stage.scene.add(nailSet.group);
+const card = createCard();
+stage.scene.add(card.group);
 
 const data = SIGNS.map((s) => ({ ...s })); // live forecasts replace these entries
 const root = document.documentElement;
@@ -220,10 +223,8 @@ function renderSign(s) {
   const photo = s.photo || photoUrl(s);
   $('show').textContent = `Show my ${MONTH} nails`;
   // forecast
-  const img = $('fcImg');
-  if (img.getAttribute('src') !== photo) img.src = photo;
-  img.alt = `${s.name} manicure for ${MONTH}: ${s.style}`;
-  $('fcCap').textContent = `${s.name} · ${MONTH}`;
+  card.setSign(s, photo, MONTH);
+  $('fcCard').setAttribute('aria-label', `Tarot card: ${s.name} manicure for ${MONTH}, ${s.style}`);
   $('fcEyebrow').textContent = `${s.dates} · ${MONTH} ${YEAR}`;
   $('fcHead').textContent = s.name;
   $('fcStyle').textContent = s.style;
@@ -420,7 +421,7 @@ $('skip').addEventListener('click', enter);
 if (reduce) enter();
 else setTimeout(enter, 1500);
 
-document.fonts?.ready.then(() => meds.forEach((m, i) => m.paintBack(data[i])));
+document.fonts?.ready.then(() => { meds.forEach((m, i) => m.paintBack(data[i])); card.repaint(); });
 
 /* ---------- frame loop ---------- */
 addEventListener('resize', () => { stage.resize(); navSec = ''; });
@@ -453,10 +454,13 @@ function frame(now) {
   const pe = Math.round(easeIO(clamp(p1 * 1.1)) * 1000) / 1000;
   if (pe !== lastP) { fc.style.setProperty('--p', pe); lastP = pe; }
 
-  // medallions: the arc, and the chosen one travelling down with one turn
+  // medallions: the arc, and the chosen one travelling down. Halfway through its turn,
+  // edge-on, it becomes a tarot card that finishes the turn and lands showing the photo.
   const jT = Math.round(target);
   const fadeOthers = 1 - clamp(1.8 * p1);
-  const box = $('fcMed').getBoundingClientRect();
+  const cb = $('fcCard').getBoundingClientRect();
+  const bob = reduce ? 0 : Math.sin((now / 2600) * Math.PI * 2) * 5;
+  let C = null; // card state, when the card is showing
   meds.forEach((m, s) => {
     const j = arcIndexOf(s);
     m.arcIndex = j;
@@ -473,26 +477,46 @@ function frame(now) {
       placeMedallion(m, st, stage);
       return;
     }
-    const bob = reduce ? 0 : Math.sin((now / 2600) * Math.PI * 2) * 5;
-    const B = { x: box.left + box.width / 2, y: box.top + box.height / 2 + bob, d: box.height * 0.9, rz: 0, ry: 360, rx: 0, z: 0, op: 1, shadow: 0.3 };
-    const e = easeIO(p1), S = {};
-    for (const key of ['x', 'y', 'd', 'rz', 'rx', 'z', 'op', 'shadow']) S[key] = lerp(st[key], B[key], e);
-    S.ry = lerp(st.ry, B.ry, reduce ? e : smooth(0.08, 0.92, p1));
-    S.x += Math.sin(Math.PI * e) * 0.12 * stage.size.w * (box.left + box.width / 2 > st.x ? 1 : -1); // a soft curve, not a straight line
-    placeMedallion(m, S, stage);
+    const e = easeIO(p1);
+    const bx = cb.left + cb.width / 2, by = cb.top + cb.height / 2 + bob;
+    const x = lerp(st.x, bx, e) + Math.sin(Math.PI * e) * 0.12 * stage.size.w * (bx > st.x ? 1 : -1); // a soft curve
+    const y = lerp(st.y, by, e), w = lerp(st.d, cb.width, e), rz = lerp(st.rz, 0, e);
+    const rot = reduce ? (p1 < 0.5 ? 0 : 360) : 360 * smooth(0.06, 0.9, p1);
+    if (rot < 90) {
+      placeMedallion(m, { x, y, d: w, rz, ry: st.ry * (1 - e) + rot, rx: 0, z: lerp(st.z, 0, e), op: 1, shadow: 1 - e }, stage);
+    } else {
+      placeMedallion(m, { ...st, op: 0, shadow: 0 }, stage);
+      C = { x, y, w, ry: rot, rx: 0, rz, op: 1 };
+    }
   });
 
-  // nails: scroll progress through the pinned section morphs the shape
+  // nails section coming up: the card turns once more, drops down and becomes the nails
   const nr = nailsSec.getBoundingClientRect(), nb = $('nlBox').getBoundingClientRect();
+  const p2 = clamp(1 - nr.top / vh);
+  const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.52 : 0.46));
+  const nx = nb.left + nb.width / 2, ny = nb.top + nb.height * 0.52;
+  if (C && p2 > 0) {
+    const e = easeIO(p2);
+    C.x = lerp(C.x, nx, e);
+    C.y = lerp(C.y, ny, e) - Math.sin(Math.PI * e) * 0.06 * vh;
+    C.w = lerp(C.w, nailH * 0.42, e);
+    C.ry = reduce ? 360 : 360 + 360 * smooth(0, 0.75, p2);
+    C.rx = Math.sin(Math.PI * e) * 18;
+    C.op = 1 - smooth(0.62, 0.86, p2);
+  }
+  if (C) card.place(stage, C); else card.hide();
+
+  // nails: they open out of the card, then scroll progress morphs the shape
   const prog = clamp(-nr.top / (nr.height - vh));
   const x = prog * (order.length - 1), i = Math.min(Math.floor(x), order.length - 2), t = reduce ? Math.round(x - i) : smooth(0.3, 0.7, x - i);
   nailSet.setShape(i + t, order);
   showShape(Math.round(i + t));
-  const inE = easeIO(clamp(1 - nr.top / vh));
+  const born = C || p2 >= 1 ? smooth(0.6, 0.95, p2) : clamp(p2 * 2 - 1); // without a card (nav jump) they just fade in
+  nailSet.setSpread(reduce ? 1 : 0.15 + 0.85 * easeIO(smooth(0.68, 1, p2)));
   mouse.sx = lerp(mouse.sx, mouse.x, 0.06); mouse.sy = lerp(mouse.sy, mouse.y, 0.06);
   const show = nb.bottom > -40 && nb.top < vh + 40;
-  nailSet.place(stage, nb.left + nb.width / 2, nb.top + nb.height * 0.52 + (1 - inE) * 140, Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.52 : 0.46)), show ? inE : 0, now, mouse.sx, mouse.sy, reduce);
-  nailSet.group.rotation.y = reduce ? 0 : Math.sin(Math.PI * t) * 0.55 * (i % 2 ? -1 : 1); // a half-turn swing while the shape changes
+  nailSet.place(stage, nx, ny, nailH, show ? born : 0, now, mouse.sx, mouse.sy, reduce);
+  nailSet.group.rotation.y = reduce ? 0 : Math.sin(Math.PI * t) * 0.55 * (i % 2 ? -1 : 1) + (1 - smooth(0.6, 1, p2)) * Math.PI * 0.5; // finish the card's turn
 
   if (entered) updateNav();
   stage.renderer.render(stage.scene, stage.camera);

@@ -111,15 +111,8 @@ html.hero-mode { overflow: hidden; }
   padding: 96px clamp(20px, 5vw, 80px) 56px;
 }
 .fc::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,10,28,.72), rgba(12,10,28,.3) 35%, rgba(12,10,28,.45)); }
-.fc-photo {
-  position: relative; margin: 0; justify-self: end; width: min(100%, 560px); height: min(78vh, 720px); border-radius: 28px; overflow: hidden;
-  clip-path: inset(calc((1 - var(--p)) * 22%) calc((1 - var(--p)) * 14%) round 28px);
-  box-shadow: 0 40px 80px -40px rgba(0,0,0,.7);
-}
-.fc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; scale: calc(1.3 - .22 * var(--p)); transition: opacity .5s; }
-.fc-photo figcaption { position: absolute; left: 16px; bottom: 16px; padding: 7px 12px; border-radius: 99px; background: var(--gold); color: var(--night); font: 500 11px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+.fc-card { justify-self: end; height: min(80vh, 740px); aspect-ratio: 1 / 1.72; }
 .fc-side { position: relative; z-index: 3; display: grid; gap: 8px; max-width: 520px; }
-.fc-med { height: min(40vh, 380px); aspect-ratio: 1; }
 .fc-text { opacity: var(--p); translate: 0 calc((1 - var(--p)) * 40px); }
 .fc-text h2 { margin: 10px 0 0; font-size: clamp(38px, 4.8vw, 72px); }
 .fc-style { margin: 14px 0 0; font-size: 18px; line-height: 1.5; max-width: 440px; color: rgba(245,239,230,.92); }
@@ -195,9 +188,8 @@ html.hero-mode { overflow: hidden; }
   .hero-bottom { bottom: calc(80px + env(safe-area-inset-bottom)); }
   .signrow { justify-content: flex-start; }
   .fc { grid-template-columns: 1fr; padding: 76px 18px 100px; gap: 0; }
-  .fc-photo { justify-self: stretch; width: 100%; height: 48vh; }
-  .fc-side { display: block; }
-  .fc-med { height: auto; width: 40vw; margin: -24vw 6px 0 auto; }
+  .fc-card { justify-self: center; height: 56vh; }
+  .fc-side { margin-top: 18px; }
   .fc-text h2 { font-size: 30px; margin-top: 6px; }
   .swatches, .fc-text .tags { margin-top: 14px; }
   .pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 76px 18px 96px; gap: 0; align-content: stretch; }

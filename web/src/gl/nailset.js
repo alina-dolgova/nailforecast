@@ -182,6 +182,7 @@ export function createNailSet() {
     mesh.position.set(x * 0.92, y, 0);
     mesh.rotation.z = (rz * Math.PI) / 180;
     mesh.scale.setScalar(s);
+    mesh.userData.fan = [x * 0.92, y, (rz * Math.PI) / 180];
     tilt.add(mesh);
     return mesh;
   });
@@ -225,6 +226,15 @@ export function createNailSet() {
     setOpacity(o);
   }
 
+  /** k = 0: the five nails stacked in one spot (where the card was); k = 1: fanned out. */
+  function setSpread(k) {
+    nails.forEach((m) => {
+      const [x, y, rz] = m.userData.fan;
+      m.position.set(x * k, y * k, (1 - k) * 0.02 * x);
+      m.rotation.z = rz * k;
+    });
+  }
+
   setShape(0);
-  return { group, setSign, setShape, place };
+  return { group, setSign, setShape, setSpread, place };
 }
