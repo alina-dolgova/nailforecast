@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leo Forecast - Nail Design</title>
+    <link rel="stylesheet" href="main.css">
+</head>
+<body>
+
+<div class="container">
+    <header class="main-header">
+        <h1><span id = "Zodiac_name1"></span> Forecast</h1>
+    </header>
+
+    <section class="card main-look">
+        <div class="content">
+            <h2>Recommended look for <span id = "Zodiac_name"></span></h2>
+            <div class="tags">
+                <span class="tag" id = "shape1"></span>
+                <span class="tag" id = "shape2"></span>
+                <span class="tag" id = "shape3"></span>
+            </div>
+            <div class="leo_text" id="manicure-text"></div>
+        </div>
+        <div class="gallery">
+            <div class="img-box large" style="background-image: url(nails_1.jpg)"></div>
+            <div class="img-box medium" style="background-image: url(nails_2.jpg)"></div>
+            <div class="img-box medium" style="background-image: url(nails_3.jpg)"></div>
+        </div>
+    </section>
+
+    <div class="bottom-grid">
+        <section class="outfits">
+            <h2 class="best">Best match with outfits</h2>
+            <div class="outfit-item">
+                <span class="outfit-tag" id = "outfit1"></span>
+                <div class="outfit-img" style="background-image: url('https://via.placeholder.com/60')"></div>
+            </div>
+            <div class="outfit-item">
+                <span class="outfit-tag" id = "outfit2"></span>
+                <div class="outfit-img" style="background-image: url('https://via.placeholder.com/60')"></div>
+            </div>
+            <div class="outfit-item">
+                <span class="outfit-tag" id = "outfit3"></span>
+                <div class="outfit-img" style="background-image: url('https://via.placeholder.com/60')"></div>
+            </div>
+        </section>
+
+        <section class="card trending">
+            <div class="trending-info">
+                <h2>Trending this month</h2>
+                <p>Colors</p>
+                <div class="color-circles">
+                    <div class="circle" id = "color1"></div>
+                    <div class="circle" id = "color2"></div>
+                    <div class="circle" id = "color3"></div>
+                </div>
+                <p>Shapes</p>
+                    <div class="shapes-squares">
+                        <span class="shapes" id = "trend_shape1"></span>
+                        <span class="shapes" id = "trend_shape2"></span>
+                        <span class="shapes" id = "trend_shape3"></span>
+                    </div>
+            </div>
+            <div class="trending-gallery">
+                <div class="img-box" style="background-image: url(nails_4.jpg)"></div>
+                <div class="img-box" style="background-image: url(nails_5.jpg)"></div>
+            </div>
+        </section>
+    </div>
+
+    <footer class="footer-action">
+        <button class="btn-main">Save this look!</button>
+    </footer>
+</div>
+        <script>
+            window.onload = function() {
+                const manicure = JSON.parse(localStorage.getItem("manicure"))
+                const zodiac = localStorage.getItem("zodiac")
+                console.log(manicure)
+                document.getElementById("Zodiac_name").innerText = zodiac
+                document.getElementById("Zodiac_name1").innerText = zodiac
+                document.getElementById("manicure-text").innerText = manicure.description
+                document.getElementById("shape1").innerText = manicure.shape[0]
+                document.getElementById("shape2").innerText = manicure.shape[1]
+                document.getElementById("shape3").innerText = manicure.shape[2]
+                document.getElementById("outfit1").innerText = manicure.outfits[0]
+                document.getElementById("outfit2").innerText = manicure.outfits[1]
+                document.getElementById("outfit3").innerText = manicure.outfits[2]
+                document.getElementById("color1").style.background = manicure.colors[0]
+                document.getElementById("color2").style.background = manicure.colors[1]
+                document.getElementById("color3").style.background = manicure.colors[2] 
+                document.getElementById("trend_shape1").innerText = manicure.shape1[0]
+                document.getElementById("trend_shape2").innerText = manicure.shape1[1]
+                document.getElementById("trend_shape3").innerText = manicure.shape1[2]
+
+                // Photos from the server: fill the 3 gallery frames.
+                const boxes = document.querySelectorAll(".gallery .img-box")
+                const gallery = manicure.gallery || []
+                gallery.forEach((photo, i) => {
+                    if (boxes[i]) {
+                        boxes[i].style.backgroundImage = `url('${photo.url}')`
+                        boxes[i].title = `Photo: ${photo.author} / ${photo.source}`
+                    }
+                })
+            }
+        </script>
+
+    </body>
+</html>

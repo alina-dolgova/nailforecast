@@ -1,0 +1,21 @@
+# Secrets — never commit
+.env
+.env.*
+*.key
+
+# Local environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Local data (regenerated automatically)
+*.db
+*.sqbpro
+images/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Template without real keys is allowed
+!.env.example

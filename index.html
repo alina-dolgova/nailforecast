@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang ="en">
+    <head>
+        <meta charset ="UTF" name="viewport" content = "width=device-width, initial-scale=1.0">
+        <title> maikun upea HTML</title>
+        <link rel="stylesheet" href = "tyyli.css">
+    </head>
+    <body>
+        <header class ="header">
+            <div class="logo">
+                <div class = "logo-text">
+                    <span class = "logo-main">
+                        NF<span class="logo-icon">✨</span>
+                    </span>
+                    <span class = "logo-subtitle">NailForecast</span>
+                </div>
+            </div>
+            <div class = "auth-buttons">
+                <button class = "btn-sign-in">Sign in</button>
+                <button class = "btn-log-in">Log in</button>
+            </div>
+            <div>
+                
+            </div>
+        </header>
+            <nav class = "navigation">
+                <a href="#" class = "nav-link">Home</a>
+                <span class="nav-separator">|</span>
+                <a href="#" class = "nav-link">My forecast</a>
+                <span class="nav-separator">|</span>
+                <a href="#" class = "nav-link">Contacts</a>
+            </nav>
+            <main class = "hero-section">
+                <div class = "hero-content">
+                    <h1 class = "hero-title">Welcome</h1>
+                    <p class = "hero-description">Find the perfect manicure <br>according to your zodiac sign<br> and current fashion trends</p>
+                    <a href="#zodiac" class="btn-choose">Choose a manicure</a>
+                </div>
+                <div class = "hero-image"></div>
+            </main>
+            <h2 id="zodiac" class="zodiac_selection">Select your zodiac sign:</h2>
+                <section class = "zodiac-section">
+                    <div class = "zodiac-grid">
+                        <div class="Aries-card" onclick="getManicure('Aries')">
+                            <img src = "Icon/Icon-1.png" class="Aries-icon">
+                            <span class="Aries">Aries</span>
+                        </div>
+                        <div class="Taurus-card" onclick="getManicure('Taurus')">
+                            <img src = "Icon/Icon-2.png" class="Taurus-icon">
+                            <span class="Taurus">Taurus</span>
+                        </div>
+                        <div class="Gemini-card" onclick="getManicure('Gemini')">
+                            <img src = "Icon/Icon-3.png" class="Gemini-icon">
+                            <span class="Gemini">Gemini</span>
+                        </div>
+                        <div class="Cancer-card" onclick="getManicure('Cancer')">
+                            <img src = "Icon/Icon-4.png" class="Cancer-icon">
+                            <span class="Cancer">Cancer</span>
+                        </div>
+                        <div class="Leo-card" onclick="getManicure('Leo')">
+                            <img src = "Icon/Icon-5.png" class="Leo-icon">
+                            <span class="Leo">Leo</span>
+                        </div>
+                        <div class="Virgo-card" onclick="getManicure('Virgo')">
+                            <img src = "Icon/Icon-6.png" class="Virgo-icon">
+                            <span class="Virgo">Virgo</span>
+                        </div>
+                        <div class="Libra-card" onclick="getManicure('Libra')">
+                            <img src = "Icon/Icon-7.png" class="Libra-icon">
+                            <span class="Libra">Libra</span>
+                        </div>
+                        <div class="Scorpio-card" onclick="getManicure('Scorpio')">
+                            <img src = "Icon/Icon-8.png" class="Scorpio-icon">
+                            <span class="Scorpio">Scorpio</span>
+                        </div>
+                    </div>
+                </section>
+            <script>
+                async function getManicure(zodiac){
+                    console.log("script loaded!")
+                    const response = await fetch(`http://localhost:8000/manicure/${zodiac}`)
+                    const data = await response.json()
+                    console.log(data)
+                    localStorage.setItem("manicure", JSON.stringify(data.result))
+                    localStorage.setItem("zodiac", zodiac)
+                    window.location.href = "main.html"
+                }
+                
+            </script>
+    </body>
+</html>
