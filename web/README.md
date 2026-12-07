@@ -1,6 +1,6 @@
 # NailForecast — 3D motion site
 
-Turn the arc of gold 3D medallions with the mouse wheel (the page stays put), click your sign and the medallion glides down; halfway through its turn it becomes a tarot card showing this month's manicure. Scroll on and the card turns again, drops and opens into five 3D press-on nails in the sign's lacquer morph through six shapes, then pick an artist who can do the look.
+Turn the arc of gold 3D medallions with the mouse wheel (the page stays put), click your sign and the medallion glides down; halfway through its turn it becomes a tarot card showing this month's manicure. Scroll on and the card turns again, drops and opens into five 3D press-on nails in the sign's lacquer, which morph through six shapes, then pick an artist who can do the look.
 
 **Stack:** Vite, three.js (one fixed WebGL canvas for every 3D object), Lenis (smooth scroll). No framework.
 
