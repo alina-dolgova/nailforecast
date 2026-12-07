@@ -52,6 +52,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
 .brand svg { width: 34px; height: 34px; }
 .brand span { font: 800 14px Unbounded, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.brand b, .stamp b { font-weight: inherit; color: var(--gold); }
+.nav.light .brand b { color: #9a6f2a; }
 .pill {
   position: relative; display: flex; gap: 2px; padding: 5px; border-radius: 99px;
   border: 1.5px solid rgba(245,239,230,.25); background: rgba(20,18,43,.35); backdrop-filter: blur(10px);
