@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="hero-mode">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NailForecast — your nail colour this month</title>
-<meta name="description" content="Pick your zodiac sign and see this month's nail colours, the shape that suits you, and local artists who can do it.">
+<meta name="description" content="Pick your zodiac sign and see this month's nail colours, the shapes that suit you, and local artists who can do it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/style.css">
 </head>
-<body class="locked">
+<body>
 <canvas id="gl" aria-hidden="true"></canvas>
 
 <div id="intro" role="presentation">
@@ -30,31 +30,23 @@
     <span class="hl" aria-hidden="true"></span>
     <a href="#signs" data-sec="signs">Signs</a>
     <a href="#forecast" data-sec="forecast">Forecast</a>
-    <a href="#hand" data-sec="hand">Try on</a>
+    <a href="#nails" data-sec="nails">Shapes</a>
     <a href="#artists" data-sec="artists">Artists</a>
   </nav>
   <a class="salon" href="#salons">For salons</a>
 </header>
 
 <main>
-  <!-- 1. Pick your sign -->
+  <!-- 1. Pick your sign: the wheel turns the arc, a click chooses -->
   <section id="signs" class="hero" aria-labelledby="q">
     <div class="reveal" aria-hidden="true"></div>
     <div class="rings" aria-hidden="true"></div>
-    <div class="glints" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="arc" id="arc" aria-hidden="true"></div>
 
     <div class="hero-top">
       <p class="eyebrow" id="monthLine">Manicure forecast · December 2026</p>
       <h1 id="q">What colour are your nails this month?</h1>
     </div>
-
-    <div class="count disp" id="count" aria-hidden="true">09</div>
-
-    <button class="auto" id="auto" type="button" aria-pressed="true">
-      <span class="ring" aria-hidden="true"><svg viewBox="0 0 12 12"><rect class="pa" x="2.5" y="2" width="2.4" height="8" rx="1"/><rect class="pa" x="7.1" y="2" width="2.4" height="8" rx="1"/><path class="pl" d="M3.5 2v8l6-4z"/></svg></span>
-      <span>Autoplay</span>
-    </button>
 
     <div class="hero-bottom">
       <p class="dates" id="dates">Nov 22 – Dec 21</p>
@@ -64,44 +56,44 @@
         <button class="cta" id="show" type="button">Show my December nails</button>
         <button class="round solid" id="next" type="button" aria-label="Next sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></button>
       </div>
+      <p class="hint" id="hint">Scroll to turn the signs · click yours</p>
       <div class="signrow" id="signrow" role="group" aria-label="Or tap your sign"></div>
     </div>
   </section>
 
-  <!-- 2. Forecast, pinned; the medallion flips at each step -->
+  <!-- 2. The forecast: the chosen medallion lands next to this month's photo -->
   <section id="forecast" class="fc" aria-labelledby="fcHead">
-    <div class="pin-back" aria-hidden="true"><div class="fc-num disp" id="fcNum">01</div></div>
-    <div class="pin">
-      <div class="fc-text">
-        <p class="eyebrow" id="fcEyebrow">Sagittarius · December</p>
-        <h2 class="disp" id="fcHead">Your colours</h2>
-        <div class="fc-body" id="fcBody"></div>
-      </div>
+    <figure class="fc-photo" id="fcPhoto">
+      <img id="fcImg" src="photos/sagittarius.jpg" alt="">
+      <figcaption id="fcCap">Sagittarius · December</figcaption>
+    </figure>
+    <div class="fc-side">
       <div class="fc-med" id="fcMed" aria-hidden="true"></div>
-      <ol class="fc-steps" id="fcSteps" aria-label="Forecast steps">
-        <li><button type="button" data-step="0"><b>01</b> Colours</button></li>
-        <li><button type="button" data-step="1"><b>02</b> The look</button></li>
-        <li><button type="button" data-step="2"><b>03</b> Shape</button></li>
-        <li><button type="button" data-step="3"><b>04</b> Wear it with</button></li>
-      </ol>
+      <div class="fc-text">
+        <p class="eyebrow" id="fcEyebrow">Sagittarius · December 2026</p>
+        <h2 class="disp" id="fcHead">Sagittarius</h2>
+        <p class="fc-style" id="fcStyle"></p>
+        <div class="swatches" id="fcColors"></div>
+        <ul class="tags" id="fcWear" aria-label="Wear it with"></ul>
+      </div>
     </div>
   </section>
 
-  <!-- 3. Try it on: the 3D hand -->
-  <section id="hand" class="try" aria-labelledby="tryHead">
-    <div class="try-text">
-      <p class="eyebrow" id="tryEyebrow">Sagittarius · December</p>
-      <h2 class="disp" id="tryHead">Try it on</h2>
-      <p class="lead">Tap a shape. Drag the hand to turn it.</p>
-      <div class="shapes" id="shapes" role="group" aria-label="Nail shape"></div>
-      <p class="swline" id="swline"></p>
-    </div>
-    <div class="hand-box" id="handBox" role="img" aria-label="3D hand wearing this month's colours. Drag to turn it.">
-      <p class="loading" id="handLoading">Loading the hand…</p>
+  <!-- 3. Shapes: scrolling morphs the nails from shape to shape -->
+  <section id="nails" class="nails" aria-labelledby="nlHead">
+    <div class="pin">
+      <div class="nl-text">
+        <p class="eyebrow" id="nlEyebrow">Sagittarius · December</p>
+        <h2 class="disp" id="nlHead">Ballerina</h2>
+        <p class="nl-note" id="nlNote">Best for you</p>
+        <ol class="nl-list" id="nlList" aria-label="Nail shapes"></ol>
+      </div>
+      <div class="nl-box" id="nlBox" role="img" aria-label="3D nails in this month's lacquer. Scroll to change the shape."></div>
+      <p class="nl-hint">Scroll to change the shape</p>
     </div>
   </section>
 
-  <!-- 4. Artists for this sign only -->
+  <!-- 4. Where to get it done: artists for this sign only -->
   <section id="artists" class="artists" aria-labelledby="artHead">
     <div class="wrap">
       <div class="art-top">
@@ -119,11 +111,10 @@
     <strong>NailForecast</strong>
     <p>Nail artist in Helsinki, Espoo or Vantaa? Show your work in the monthly forecast.</p>
   </div>
-  <p class="credits">Hand model: “Male Hand Base Mesh” by Yazid-23 (CGTrader). Forecast text by Gemini.</p>
+  <p class="credits">Forecast text by Gemini.</p>
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="dark" aria-hidden="true"></div>
 
 <script type="module" src="./src/main.js"></script>
 </body>

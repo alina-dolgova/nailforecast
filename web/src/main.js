@@ -3,8 +3,7 @@ import * as THREE from 'three';
 import { SIGNS, SHAPES, MONTH, YEAR, photoUrl, currentSignIndex, loadLiveForecast } from './data.js';
 import { createStage } from './gl/stage.js';
 import { createMedallion, placeMedallion } from './gl/medallion.js';
-import { createHand } from './gl/hand.js';
-import { createStorm } from './gl/storm.js';
+import { createNailSet } from './gl/nailset.js';
 
 /* ---------- helpers ---------- */
 const $ = (id) => document.getElementById(id);
@@ -14,7 +13,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const mod = (n, m) => ((n % m) + m) % m;
 const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const sine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -38,12 +37,25 @@ const meds = SIGNS.map((s) => {
   stage.scene.add(m.group);
   return m;
 });
-const storm = createStorm();
-stage.scene.add(storm.group);
-let hand = null;
+const nailSet = createNailSet();
+stage.scene.add(nailSet.group);
 
 const data = SIGNS.map((s) => ({ ...s })); // live forecasts replace these entries
-const hero = $('signs'), fc = $('forecast'), tryOn = $('hand');
+const root = document.documentElement;
+const hero = $('signs'), fc = $('forecast'), nailsSec = $('nails');
+
+/* ---------- hero mode: at the top the wheel turns the arc, the page stays ---------- */
+let heroMode = true; // page locked at the top
+let away = false; // has left the top since the last choice
+let entered = false;
+const lenis = reduce ? null : new Lenis({ lerp: 0.1, smoothWheel: true });
+lenis?.stop();
+
+function setHeroMode(on) {
+  heroMode = on;
+  root.classList.toggle('hero-mode', on);
+  if (on) lenis?.stop(); else lenis?.start();
+}
 
 /* ---------- arc ---------- */
 // |k| slots: dx, dy, diameter (in u), tilt rz, turn ry (deg)
@@ -52,9 +64,7 @@ let target = currentSignIndex(); // integer arc index of the selected medallion 
 let pos = target - 2.6; // float: arc index at the centre
 let cur = mod(target, 12); // committed sign
 let slide = null; // {from, to, t0, dur, committed}
-let lastInteract = performance.now();
-let autoplay = !reduce && innerWidth >= 820;
-let entered = false;
+let chooseAfterSlide = false;
 
 function layout() {
   const r = hero.getBoundingClientRect();
@@ -81,7 +91,6 @@ function arcIndexOf(s) {
 }
 
 function goTo(to) {
-  lastInteract = performance.now();
   if (to === target && !slide) return;
   const prev = target;
   target = to;
@@ -89,6 +98,33 @@ function goTo(to) {
   const dist = Math.abs(to - pos);
   slide = { from: pos, to, t0: performance.now(), dur: 650 + 160 * Math.max(0, dist - 1), dir: Math.sign(to - prev) || 1, committed: false };
 }
+
+/** The visitor picked this sign: unlock the page and glide down to the forecast. */
+function choose() {
+  if (!entered) return;
+  if (slide) { chooseAfterSlide = true; return; }
+  chooseAfterSlide = false;
+  away = false;
+  setHeroMode(false);
+  scrollToEl(fc, 1.9);
+}
+
+/* ---------- wheel turns the arc ---------- */
+const wheel = { acc: 0, t: 0 };
+addEventListener('wheel', (e) => {
+  if (!heroMode) return;
+  e.preventDefault();
+  if (!entered || chooseAfterSlide) return;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  const now = performance.now();
+  if (now - wheel.t > 240) wheel.acc = 0;
+  wheel.t = now;
+  wheel.acc += e.deltaMode === 1 ? d * 33 : d;
+  if (Math.abs(wheel.acc) >= 60 && Math.abs(target - pos) < 1.5) {
+    goTo(target + Math.sign(wheel.acc));
+    wheel.acc = 0;
+  }
+}, { passive: false });
 
 /* ---------- colour reveal ---------- */
 const reveal = hero.querySelector('.reveal');
@@ -101,7 +137,7 @@ function startReveal(color) {
 }
 function finishReveal() {
   const c = rv ? rv.color : reveal.style.getPropertyValue('--rv');
-  if (c && c !== 'transparent') document.documentElement.style.setProperty('--flav', c);
+  if (c && c !== 'transparent') root.style.setProperty('--flav', c);
   reveal.style.setProperty('--rv', 'transparent');
   reveal.style.maskImage = reveal.style.webkitMaskImage = '';
   rv = null;
@@ -150,16 +186,14 @@ signRow.innerHTML = SIGNS.map((s, i) => `<button type="button" data-i="${i}" ari
 signRow.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const s = +b.dataset.i;
-  // nearest arc index with this sign
-  const base = Math.round(pos), d = mod(s - base + 6, 12) - 6;
+  const base = Math.round(pos), d = mod(s - base + 6, 12) - 6; // nearest arc index with this sign
   goTo(base + d);
+  choose();
 });
 $('prev').addEventListener('click', () => goTo(target - 1));
 $('next').addEventListener('click', () => goTo(target + 1));
-$('show').addEventListener('click', () => scrollToEl(fc));
-const autoBtn = $('auto');
-autoBtn.setAttribute('aria-pressed', String(autoplay));
-autoBtn.addEventListener('click', () => { autoplay = !autoplay; autoBtn.setAttribute('aria-pressed', String(autoplay)); lastInteract = performance.now(); });
+$('show').addEventListener('click', choose);
+if (!fine) $('hint').textContent = 'Swipe to turn the signs · tap yours';
 
 function commit(i, dir = 1) {
   const changed = i !== cur || !titleEl.textContent;
@@ -167,7 +201,6 @@ function commit(i, dir = 1) {
   const s = data[i];
   if (changed) {
     setTitle(s.name, dir || 1);
-    crossfade($('count'), () => { $('count').textContent = String(i + 1).padStart(2, '0'); });
     $('dates').textContent = s.dates;
     startReveal(s.flav);
   }
@@ -184,91 +217,74 @@ function commit(i, dir = 1) {
 }
 
 function renderSign(s) {
-  const label = `${s.name} · ${MONTH}`;
-  $('fcEyebrow').textContent = label;
-  $('tryEyebrow').textContent = label;
-  $('artHead').textContent = `Get your ${s.name} nails`;
+  const photo = s.photo || photoUrl(s);
   $('show').textContent = `Show my ${MONTH} nails`;
-  renderStep(step, true);
-  renderShapes(s);
-  $('swline').innerHTML = s.colors.slice(0, 2).map(([hex, n], i) => `<span><i style="background:${esc(hex)}"></i>${esc(n)}${i ? ' accent' : ''}</span>`).join('');
+  // forecast
+  const img = $('fcImg');
+  if (img.getAttribute('src') !== photo) img.src = photo;
+  img.alt = `${s.name} manicure for ${MONTH}: ${s.style}`;
+  $('fcCap').textContent = `${s.name} · ${MONTH}`;
+  $('fcEyebrow').textContent = `${s.dates} · ${MONTH} ${YEAR}`;
+  $('fcHead').textContent = s.name;
+  $('fcStyle').textContent = s.style;
+  $('fcColors').innerHTML = s.colors.map(([hex, name]) => `<div class="swatch"><i style="background:${esc(hex)}"></i><div><b>${esc(name)}</b><span>${esc(hex.toUpperCase())}</span></div></div>`).join('');
+  $('fcWear').innerHTML = s.outfits.map((x) => `<li>${esc(x)}</li>`).join('');
+  // shapes
+  $('nlEyebrow').textContent = `${s.name} · ${MONTH}`;
+  order = [s.shapes[0], ...SHAPES.filter((x) => x !== s.shapes[0])];
+  $('nlList').innerHTML = order.map((x, k) => `<li><button type="button" data-k="${k}">${esc(cap(x))}${k ? '' : ' <span class="star" aria-label="best for you">★</span>'}</button></li>`).join('');
+  shapeK = -1;
+  nailSet.setSign(s.name);
+  // artists
+  $('artHead').textContent = `Get your ${s.name} nails`;
   renderCards(s);
-  storm.setColors(s.colors[0][0], s.colors[1][0]);
-  if (hand) { hand.setColors(s.colors[0][0], s.colors[1][0]); hand.setShape(s.shapes[0]); markShape(); }
 }
 
-/* ---------- forecast steps ---------- */
-const STEP_ANGLE = [0, 180, 360, 720];
-let step = 0, flip = { from: 0, to: 0, t0: 0, dur: 0 }, angle = 0;
-
-function stepContent(n, s) {
-  if (n === 0) return ['Your colours', s.colors.map(([hex, name]) => `<div class="swatch"><i style="background:${esc(hex)}"></i><div><b>${esc(name)}</b><span>${esc(hex.toUpperCase())}</span></div></div>`).join('')];
-  if (n === 1) return ['The look', `<p>${esc(s.style)}</p>`];
-  if (n === 2) return ['Your shape', `<ul class="tags">${s.shapes.map((x, i) => `<li class="${i ? '' : 'best'}">${esc(cap(x))}${i ? '' : ' · best'}</li>`).join('')}</ul><p style="margin-top:16px">Try every shape on the hand below.</p>`];
-  return ['Wear it with', `<ul class="tags">${s.outfits.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`];
-}
-function renderStep(n, quiet = false) {
-  const [head, body] = stepContent(n, data[cur]);
+/* ---------- shapes: scroll morphs the nails ---------- */
+let order = SHAPES.slice();
+let shapeK = -1;
+function showShape(k) {
+  if (k === shapeK) return;
+  const first = shapeK < 0;
+  shapeK = k;
+  const s = data[cur], name = order[k];
   const apply = () => {
-    $('fcHead').textContent = head;
-    $('fcBody').innerHTML = body;
-    $('fcNum').textContent = String(n + 1).padStart(2, '0');
+    $('nlHead').textContent = cap(name);
+    const note = k === 0 ? 'Best for you' : s.shapes.includes(name) ? 'Also suits you' : '';
+    $('nlNote').textContent = note || ' ';
+    $('nlNote').classList.toggle('off', !note);
   };
-  if (quiet) apply();
-  else [$('fcHead'), $('fcBody'), $('fcNum')].forEach((el, i) => crossfade(el, i === 0 ? apply : () => {}, 240));
-  $('fcSteps').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.step === n));
+  if (first) apply(); else crossfade($('nlHead'), apply, 180);
+  $('nlList').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.k === k));
 }
-function setStep(n) {
-  if (n === step) return;
-  step = n;
-  const to = STEP_ANGLE[n];
-  const halves = clamp(Math.abs(to - angle) / 180, 0.4, 2);
-  flip = { from: angle, to, t0: performance.now(), dur: reduce ? 0 : 720 * halves };
-  setTimeout(() => renderStep(n), reduce ? 0 : Math.min(flip.dur, 720) * 0.38);
-}
-$('fcSteps').addEventListener('click', (e) => {
+$('nlList').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  const n = +b.dataset.step, top = fc.offsetTop, span = fc.offsetHeight - innerHeight;
-  scrollToEl(top + (n * 0.19 + 0.095) * span);
-});
-
-/* ---------- try-on shapes ---------- */
-const shapesEl = $('shapes');
-function renderShapes(s) {
-  shapesEl.innerHTML = SHAPES.map((x) => `<button type="button" data-s="${x}" aria-pressed="false">${cap(x)}${x === s.shapes[0] ? '<span class="star" aria-label="best for you">★</span>' : ''}</button>`).join('');
-  markShape(s.shapes[0]);
-}
-function markShape(name = hand?.shape) {
-  shapesEl.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === name)));
-}
-shapesEl.addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (hand) hand.setShape(b.dataset.s);
-  markShape(b.dataset.s);
+  const span = nailsSec.offsetHeight - innerHeight;
+  scrollToEl(nailsSec.offsetTop + (+b.dataset.k / (order.length - 1)) * span, 1.2);
 });
 
 /* ---------- artists ---------- */
-const ARTISTS = [['Nails by Aino', 'Helsinki · Kallio'], ['Lakka Studio', 'Espoo · Tapiola'], ['Kynsi & Co', 'Vantaa · Tikkurila']];
+const ARTISTS = [['Nails by Aino', 'Helsinki · Kallio', '50% 50%', 1], ['Lakka Studio', 'Espoo · Tapiola', '35% 65%', 1.35], ['Kynsi & Co', 'Vantaa · Tikkurila', '65% 35%', 1.6]];
 const cardsEl = $('cards');
+let seenCards = false;
 function renderCards(s) {
-  cardsEl.innerHTML = ARTISTS.map(([name, area], i) => {
-    const pic = i === 0
-      ? `<img src="${esc(s.photo || photoUrl(s))}" alt="${esc(s.name)} manicure for ${MONTH}: ${esc(s.style)}" loading="lazy">`
-      : `<div class="polish" style="background:linear-gradient(160deg, ${esc(s.colors[2][0])}, ${esc(s.colors[0][0])})" role="img" aria-label="${esc(s.colors[0][1])} and ${esc(s.colors[1][1])} lacquer">${[0, 1, 0, 1].map((c) => `<span style="background:${esc(s.colors[c][0])}"></span>`).join('')}</div>`;
-    return `<article class="card"><div class="pic">${pic}<span class="badge">${esc(s.name.toUpperCase())} · ${MONTH.toUpperCase()}</span></div><div class="info"><h3>${esc(name)}</h3><p class="area">${esc(area)}</p><button class="book" type="button">Book this look</button></div></article>`;
-  }).join('');
+  const photo = s.photo || photoUrl(s);
+  cardsEl.innerHTML = ARTISTS.map(([name, area, at, zoom]) => `<article class="card">
+      <div class="pic"><img src="${esc(photo)}" alt="${esc(s.name)} ${MONTH} manicure by ${esc(name)}" loading="lazy" style="object-position:${at};transform:scale(${zoom});transform-origin:${at}">
+        <span class="badge">${esc(s.name.toUpperCase())} · ${MONTH.toUpperCase()}</span><span class="who" aria-hidden="true">${esc(name[0])}</span></div>
+      <div class="info"><h3>${esc(name)}</h3><p class="area">${esc(area)}</p><button class="book" type="button">Book this look</button></div>
+    </article>`).join('');
   cardsEl.querySelectorAll('.card').forEach((c, i) => {
     if (seenCards) setTimeout(() => c.classList.add('seen'), reduce ? 0 : 80 * i);
     if (!fine) return;
     c.addEventListener('pointermove', (e) => {
       const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      c.style.transform = `translateY(-8px) rotateX(${-y * 12}deg) rotateY(${x * 12}deg)`;
+      c.style.transform = `translateY(-8px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg)`;
       c.style.boxShadow = '0 24px 40px -18px rgba(40,30,20,.35)';
     });
     c.addEventListener('pointerleave', () => { c.style.transform = ''; c.style.boxShadow = ''; });
   });
 }
-let seenCards = false;
 new IntersectionObserver((es, ob) => {
   if (!es.some((e) => e.isIntersecting)) return;
   seenCards = true;
@@ -288,7 +304,7 @@ function toast(msg) {
   toastT = setTimeout(() => t.classList.remove('show'), 3200);
 }
 
-/* ---------- drag the arc ---------- */
+/* ---------- drag the arc, click a medallion to choose ---------- */
 const arcEl = $('arc');
 const ray = new THREE.Raycaster();
 let drag = null;
@@ -310,7 +326,6 @@ arcEl.addEventListener('pointermove', (e) => {
   const now = performance.now(), dt = Math.max(1, now - drag.lt);
   const v = -(e.clientX - drag.lx) / (222 * L.u * L.spread) / dt;
   drag.v = lerp(drag.v, v, 0.4); drag.lx = e.clientX; drag.lt = now;
-  lastInteract = now;
   const c = mod(Math.round(pos), 12);
   if (c !== cur) { target = Math.round(pos); commit(c, Math.sign(v) || 1); }
 });
@@ -321,16 +336,14 @@ function endDrag(e, cancel) {
   if (!d.started) {
     if (cancel) return;
     const j = hitMedal(e);
-    if (j != null) goTo(j);
+    if (j != null) { goTo(j); choose(); }
     return;
   }
   if (cancel && Math.abs(pos - Math.round(pos)) < 0.02) return;
   const to = Math.round(pos + clamp(d.v * 220, -2, 2));
-  target = Math.round(pos);
-  const dur = Math.max(380, 650 * Math.min(1, Math.abs(to - pos) + 0.35));
-  const prev = target;
+  const prev = Math.round(pos);
   target = to;
-  slide = reduce ? null : { from: pos, to, t0: performance.now(), dur, dir: Math.sign(to - prev) || 1, committed: false };
+  slide = reduce ? null : { from: pos, to, t0: performance.now(), dur: Math.max(380, 650 * Math.min(1, Math.abs(to - pos) + 0.35)), dir: Math.sign(to - prev) || 1, committed: false };
   if (reduce) { pos = to; commit(mod(to, 12)); }
 }
 arcEl.addEventListener('pointerup', (e) => endDrag(e, false));
@@ -348,49 +361,27 @@ function hitMedal(e) {
 }
 
 addEventListener('keydown', (e) => {
-  if (!entered || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-  const r = hero.getBoundingClientRect();
-  if (r.bottom < innerHeight * 0.5) return;
-  if (e.target.closest && e.target.closest('input, textarea')) return;
-  goTo(target + (e.key === 'ArrowRight' ? 1 : -1));
+  if (!entered || !heroMode || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') goTo(target + (e.key === 'ArrowRight' ? 1 : -1));
+  else if (['ArrowDown', 'PageDown', ' '].includes(e.key) && !e.target.closest?.('button, a')) { e.preventDefault(); choose(); }
 });
 
-/* ---------- drag the hand ---------- */
-const handBox = $('handBox');
-let hd = null;
-handBox.addEventListener('pointerdown', (e) => {
-  if (!hand || e.button !== 0) return;
-  hd = { x: e.clientX, y: e.clientY, t: performance.now(), started: false, id: e.pointerId };
-});
-handBox.addEventListener('pointermove', (e) => {
-  if (!hd) return;
-  const dx = e.clientX - hd.x, dy = e.clientY - hd.y;
-  if (!hd.started) {
-    if (Math.abs(dx) < 6) return;
-    hd.started = true; hand.drag.active = true; handBox.setPointerCapture(hd.id);
-  }
-  const now = performance.now(), dt = Math.max(1, now - hd.t);
-  hand.drag.yaw += dx * 0.012;
-  hand.drag.pitch = clamp(hand.drag.pitch + dy * 0.006, -0.6, 0.9);
-  hand.drag.vy = (dx * 0.012) / dt;
-  hd.x = e.clientX; hd.y = e.clientY; hd.t = now;
-});
-const endHand = () => { if (hand) hand.drag.active = false; hd = null; };
-handBox.addEventListener('pointerup', endHand);
-handBox.addEventListener('pointercancel', endHand);
+/* ---------- pointer parallax for the nails ---------- */
+const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
+if (fine) addEventListener('pointermove', (e) => { mouse.x = (e.clientX / innerWidth) * 2 - 1; mouse.y = (e.clientY / innerHeight) * 2 - 1; });
 
 /* ---------- smooth scroll + nav ---------- */
-const lenis = reduce ? null : new Lenis({ lerp: 0.1, smoothWheel: true });
-function scrollToEl(t) {
-  if (lenis) lenis.scrollTo(t, { duration: 1.4 });
+function scrollToEl(t, duration = 1.4) {
+  if (lenis) lenis.scrollTo(t, { duration, easing: easeIO, force: true });
   else typeof t === 'number' ? scrollTo(0, t) : t.scrollIntoView();
 }
 document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
   const el = document.querySelector(a.getAttribute('href'));
   if (!el) return;
   e.preventDefault();
-  scrollToEl(el);
+  if (el === hero) { scrollToEl(0); return; }
+  if (heroMode) { away = false; setHeroMode(false); }
+  scrollToEl(el, 1.6);
 }));
 const nav = $('nav'), pillLinks = [...nav.querySelectorAll('.pill a')], hl = nav.querySelector('.hl');
 let navSec = '';
@@ -415,77 +406,57 @@ function enter() {
   if (entered) return;
   entered = true;
   $('intro').classList.add('gone');
-  document.body.classList.remove('locked');
   nav.classList.add('in');
   hero.classList.add('in');
-  lenis?.start();
   if (reduce) { pos = target; return; }
   slide = { from: target - 2.6, to: target, t0: performance.now(), dur: 1700, ease: sweep, dir: 1, committed: true };
-  lastInteract = performance.now() + 2500;
 }
-document.documentElement.style.setProperty('--flav', SIGNS[cur].flav);
+history.scrollRestoration = 'manual';
+scrollTo(0, 0);
+root.style.setProperty('--flav', SIGNS[cur].flav);
 commit(cur, 1);
 $('monthLine').textContent = `Manicure forecast · ${MONTH} ${YEAR}`;
-lenis?.stop();
 $('skip').addEventListener('click', enter);
 if (reduce) enter();
-else { setTimeout(enter, 1500); }
+else setTimeout(enter, 1500);
 
 document.fonts?.ready.then(() => meds.forEach((m, i) => m.paintBack(data[i])));
 
-/* ---------- hand ---------- */
-createHand('models/hand.obj').then((h) => {
-  hand = h;
-  stage.scene.add(h.group);
-  const s = data[cur];
-  h.setColors(s.colors[0][0], s.colors[1][0], true);
-  h.setShape(s.shapes[0]);
-  markShape();
-  $('handLoading').remove();
-}).catch(() => { $('handLoading').textContent = 'The 3D hand could not load.'; });
-
 /* ---------- frame loop ---------- */
 addEventListener('resize', () => { stage.resize(); navSec = ''; });
-const tmp = new THREE.Vector3();
-let last = performance.now();
+let lastP = -1;
 
 function frame(now) {
-  const dt = Math.min(64, now - last); last = now;
   lenis?.raf(now);
   const vh = stage.size.h;
   const L = layout();
+  const y = scrollY;
+
+  // back at the very top after a visit below: the wheel turns the arc again
+  if (!heroMode) {
+    if (y > 40) away = true;
+    else if (away && y < 1 && !(lenis?.isScrolling)) setHeroMode(true);
+  }
 
   // arc slide
   if (slide) {
     const t = clamp((now - slide.t0) / slide.dur);
     pos = lerp(slide.from, slide.to, (slide.ease || glide)(t));
     if (!slide.committed && t >= 0.12) { slide.committed = true; commit(mod(slide.to, 12), slide.dir); }
-    if (t >= 1) { pos = slide.to; slide = null; }
+    if (t >= 1) { pos = slide.to; slide = null; if (chooseAfterSlide) choose(); }
   }
   stepReveal(now, L);
 
-  // autoplay
-  const heroVis = clamp((Math.min(L.r.bottom, vh) - Math.max(L.r.top, 0)) / L.r.height);
-  if (entered && autoplay && !drag && !slide && heroVis >= 0.6 && !document.hidden && now - lastInteract > 3200) goTo(target + 1);
-
-  // forecast progress
+  // forecast arrival: 0 while it is below the fold, 1 once it fills the screen
   const fr = fc.getBoundingClientRect();
   const p1 = clamp(1 - fr.top / vh);
-  const p = clamp(-fr.top / (fr.height - vh));
-  const q = clamp((p - 0.76) / 0.24);
-  if (fr.top <= 0 && fr.bottom >= vh) setStep(Math.floor(Math.min(p, 0.759) / 0.19));
-  else if (fr.top > 0 && step !== 0) setStep(0);
-  if (flip.dur) {
-    const t = clamp((now - flip.t0) / flip.dur);
-    angle = lerp(flip.from, flip.to, sine(t));
-    if (t >= 1) flip.dur = 0;
-  } else angle = flip.to;
-  $('fcNum').style.opacity = String(1 - clamp(4 * q));
-  $('dark').style.opacity = String(clamp(3.5 * q) * 0.5 * (1 - clamp((q - 0.85) / 0.15)));
+  const pe = Math.round(easeIO(clamp(p1 * 1.1)) * 1000) / 1000;
+  if (pe !== lastP) { fc.style.setProperty('--p', pe); lastP = pe; }
 
-  // medallions on the arc
+  // medallions: the arc, and the chosen one travelling down with one turn
   const jT = Math.round(target);
-  const fadeOthers = 1 - clamp(1.6 * p1);
+  const fadeOthers = 1 - clamp(1.8 * p1);
+  const box = $('fcMed').getBoundingClientRect();
   meds.forEach((m, s) => {
     const j = arcIndexOf(s);
     m.arcIndex = j;
@@ -496,44 +467,32 @@ function frame(now) {
       st.y -= (0.5 * b + 0.5) * 9 * L.u;
       st.rz += 0.4 * b;
     }
-    m.inArc = Math.abs(k) < 3.9 && fadeOthers > 0.05;
-    if (j !== jT) {
+    m.inArc = heroMode && Math.abs(k) < 3.9;
+    if (j !== jT || p1 <= 0) {
       st.op *= fadeOthers;
       placeMedallion(m, st, stage);
       return;
     }
-    // the traveller: arc -> forecast box -> storm
-    const box = $('fcMed').getBoundingClientRect();
-    const bob = reduce ? 0 : Math.sin((now / 2600) * Math.PI * 2) * 6;
-    const B = {
-      x: box.left + box.width / 2, y: box.top + box.height / 2 + bob, d: box.height * 0.92,
-      rz: 10, ry: angle + (reduce ? 0 : 720 * q), rx: 0, z: 0, op: 1 - clamp((q - 0.55) / 0.4), shadow: 1,
-    };
-    B.d *= 1 - 0.35 * q;
-    let S = st;
-    if (p1 > 0) {
-      const e = easeIO(p1);
-      S = {};
-      for (const key of ['x', 'y', 'd', 'rz', 'ry', 'rx', 'z', 'op', 'shadow']) S[key] = lerp(st[key], B[key], e);
-    }
+    const bob = reduce ? 0 : Math.sin((now / 2600) * Math.PI * 2) * 5;
+    const B = { x: box.left + box.width / 2, y: box.top + box.height / 2 + bob, d: box.height * 0.9, rz: 0, ry: 360, rx: 0, z: 0, op: 1, shadow: 0.3 };
+    const e = easeIO(p1), S = {};
+    for (const key of ['x', 'y', 'd', 'rz', 'rx', 'z', 'op', 'shadow']) S[key] = lerp(st[key], B[key], e);
+    S.ry = lerp(st.ry, B.ry, reduce ? e : smooth(0.08, 0.92, p1));
+    S.x += Math.sin(Math.PI * e) * 0.12 * stage.size.w * (box.left + box.width / 2 > st.x ? 1 : -1); // a soft curve, not a straight line
     placeMedallion(m, S, stage);
-    if (q > 0) stage.toWorld(B.x, B.y, 0, tmp);
   });
 
-  // storm
-  const box = $('fcMed').getBoundingClientRect();
-  stage.toWorld(box.left + box.width / 2, box.top + box.height / 2, 0, tmp);
-  storm.update(q, tmp, 0.6 * Math.hypot(stage.size.w, vh), 0.03 * Math.min(stage.size.w, vh), reduce);
-
-  // hand
-  if (hand) {
-    const hb = handBox.getBoundingClientRect();
-    const p3 = clamp((vh - hb.top) / (0.8 * vh));
-    const e = easeIO(clamp((p3 - 0.1) / 0.7));
-    const gone = hb.bottom < -50;
-    hand.update(dt, reduce);
-    hand.place(stage, hb.left + hb.width / 2, hb.top + hb.height * 0.52 + (1 - e) * 90, hb.height * 0.86, gone ? 0 : e);
-  }
+  // nails: scroll progress through the pinned section morphs the shape
+  const nr = nailsSec.getBoundingClientRect(), nb = $('nlBox').getBoundingClientRect();
+  const prog = clamp(-nr.top / (nr.height - vh));
+  const x = prog * (order.length - 1), i = Math.min(Math.floor(x), order.length - 2), t = reduce ? Math.round(x - i) : smooth(0.3, 0.7, x - i);
+  nailSet.setShape(i + t, order);
+  showShape(Math.round(i + t));
+  const inE = easeIO(clamp(1 - nr.top / vh));
+  mouse.sx = lerp(mouse.sx, mouse.x, 0.06); mouse.sy = lerp(mouse.sy, mouse.y, 0.06);
+  const show = nb.bottom > -40 && nb.top < vh + 40;
+  nailSet.place(stage, nb.left + nb.width / 2, nb.top + nb.height * 0.52 + (1 - inE) * 140, Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.52 : 0.46)), show ? inE : 0, now, mouse.sx, mouse.sy, reduce);
+  nailSet.group.rotation.y = reduce ? 0 : Math.sin(Math.PI * t) * 0.55 * (i % 2 ? -1 : 1); // a half-turn swing while the shape changes
 
   if (entered) updateNav();
   stage.renderer.render(stage.scene, stage.camera);
