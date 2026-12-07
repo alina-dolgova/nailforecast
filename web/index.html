@@ -38,21 +38,21 @@
 
 <main>
   <!-- 1. Pick your sign: the wheel turns the arc, a click chooses -->
-  <section id="signs" class="hero" aria-labelledby="q">
+  <section id="signs" class="hero" aria-labelledby="h1">
     <div class="reveal" aria-hidden="true"></div>
     <div class="rings" aria-hidden="true"></div>
     <div class="arc" id="arc" aria-hidden="true"></div>
 
     <div class="hero-top">
       <p class="eyebrow" id="monthLine">Manicure forecast · December 2026</p>
-      <h1 id="q">What colour are your nails this month?</h1>
+      <p class="q" id="q">What colour are your nails this month?</p>
     </div>
 
     <div class="hero-bottom">
       <p class="dates" id="dates">Nov 22 – Dec 21</p>
-      <h2 class="title disp" id="title" aria-live="polite">Sagittarius</h2>
+      <h1 class="title disp" id="h1"><span class="sr-only">Manicure forecast for </span><span id="title" aria-live="polite">Sagittarius</span></h1>
       <div class="controls">
-        <button class="round" id="prev" type="button" aria-label="Previous sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9H3M8 4 3 9l5 5"/></svg></button>
+        <button class="round solid" id="prev" type="button" aria-label="Previous sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9H3M8 4 3 9l5 5"/></svg></button>
         <button class="cta" id="show" type="button">Show my December nails</button>
         <button class="round solid" id="next" type="button" aria-label="Next sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></button>
       </div>
@@ -107,6 +107,23 @@
     <strong>NailForecast</strong>
     <p>Nail artist in Helsinki, Espoo or Vantaa? Show your work in the monthly forecast.</p>
   </div>
+  <nav class="signlinks" aria-label="Forecasts by sign">
+    <h2>Manicure forecast by sign</h2>
+    <ul>
+      <li><a href="aries.html">Aries</a></li>
+      <li><a href="taurus.html">Taurus</a></li>
+      <li><a href="gemini.html">Gemini</a></li>
+      <li><a href="cancer.html">Cancer</a></li>
+      <li><a href="leo.html">Leo</a></li>
+      <li><a href="virgo.html">Virgo</a></li>
+      <li><a href="libra.html">Libra</a></li>
+      <li><a href="scorpio.html">Scorpio</a></li>
+      <li><a href="sagittarius.html">Sagittarius</a></li>
+      <li><a href="capricorn.html">Capricorn</a></li>
+      <li><a href="aquarius.html">Aquarius</a></li>
+      <li><a href="pisces.html">Pisces</a></li>
+    </ul>
+  </nav>
   <p class="credits">Forecast text by Gemini.</p>
 </footer>
 

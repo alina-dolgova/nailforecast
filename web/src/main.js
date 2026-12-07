@@ -76,12 +76,18 @@ let cur = mod(target, 12); // committed sign
 let slide = null; // {from, to, t0, dur, committed}
 let chooseAfterSlide = false;
 
+const qEl = $('q'), datesEl = $('dates');
 function layout() {
   const r = hero.getBoundingClientRect();
   const vw = stage.size.w;
   const phone = vw < 820;
-  const u = phone ? Math.min(vw / 560, r.height / 980) : Math.min(vw / 1440, r.height / 900);
-  return { u, spread: phone ? 1.02 : 1, cx: vw / 2, cy: r.top + r.height * (phone ? 0.42 : 0.47), r };
+  let u = phone ? Math.min(vw / 560, r.height / 980) : Math.min(vw / 1440, r.height / 900);
+  // The arc must fit between the question (h1) and the sign's dates, whatever the window height:
+  // it reaches 134u above its centre (big medallion + bob) and 157u below (the lower side medallions).
+  const top = qEl.getBoundingClientRect().bottom + 14, bot = datesEl.getBoundingClientRect().top - 14;
+  if (bot - top > 0) u = Math.min(u, (bot - top) / 291);
+  const cy = Math.max(top + 134 * u, Math.min(r.top + r.height * (phone ? 0.42 : 0.47), bot - 157 * u));
+  return { u, spread: phone ? 1.02 : 1, cx: vw / 2, cy, r };
 }
 
 function arcState(k, L) {
@@ -227,8 +233,10 @@ $('next').addEventListener('click', () => goTo(target + 1));
 $('show').addEventListener('click', choose);
 if (!fine) $('hint').textContent = 'Swipe sideways to turn · tap yours';
 
+let shownOnce = false;
 function commit(i, dir = 1) {
-  const changed = i !== cur || !titleEl.textContent;
+  const changed = i !== cur || !shownOnce; // the static HTML may name another sign
+  shownOnce = true;
   cur = i;
   const s = data[i];
   if (changed) {

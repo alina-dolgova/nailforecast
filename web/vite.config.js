@@ -5,6 +5,21 @@ import { SIGNS, MONTH, YEAR } from './src/data.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+/** In dev, serve /scorpio.html etc. with index.html, as the build does. */
+function signPagesDev() {
+  const names = new Set(SIGNS.map((s) => `/${s.name.toLowerCase()}.html`));
+  return {
+    name: 'sign-pages-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (names.has(req.url.split('?')[0])) req.url = '/index.html';
+        next();
+      });
+    },
+  };
+}
+
 /**
  * After the build, write one page per sign (aries.html … pisces.html) next to index.html.
  * Each has its own title, description and the forecast text in plain HTML, so search
@@ -25,7 +40,7 @@ function signPages() {
           .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
           .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:image" content="photos/${s.name.toLowerCase()}.jpg">`)
           .replace(/(<p class="dates" id="dates">)[^<]*/, `$1${esc(s.dates)}`)
-          .replace(/(<h2 class="title disp" id="title"[^>]*>)[^<]*/, `$1${esc(s.name)}`)
+          .replace(/(<span id="title"[^>]*>)[^<]*/, `$1${esc(s.name)}`)
           .replace(/(<h2 class="disp" id="fcHead">)[^<]*/, `$1${esc(s.name)}`)
           .replace(/(<p class="fc-style" id="fcStyle">)[^<]*/, `$1${esc(s.style)}`);
         writeFileSync(resolve(outDir, `${s.name.toLowerCase()}.html`), page);
@@ -43,5 +58,5 @@ export default defineConfig({
       output: { manualChunks: { three: ['three'] } },
     },
   },
-  plugins: [signPages()],
+  plugins: [signPages(), signPagesDev()],
 });
