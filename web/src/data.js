@@ -45,7 +45,7 @@ export const SIGNS = [
   },
   {
     name: 'Virgo', dates: 'Aug 23 – Sep 22', flav: '#45503a',
-    glyph: 'M4 6v12M4 7c2-2 4 0 4 2v9M8 9c2-2 4 0 4 2v9M12 11c2-2 4 0 4 2v3c0 3 2 4 4 2M16 14c2 0 3 2 1 5',
+    glyph: 'M4 6v13M4 8c1.5-2.5 4-2.5 4 1v10M8 9c1.5-2.5 4-2.5 4 1v9M12 10c1.5-2.5 4-2.5 4 1v4c0 3-2 5-4 5.5M16 13c2.5-1.5 5 0 4 3s-5 4.5-9 3',
     colors: [['#8e9a7a', 'Sage'], ['#ece3cf', 'Cream'], ['#6f7a5a', 'Olive']],
     shapes: ['square', 'soft square', 'oval'], style: 'Sage and cream negative space.',
     outfits: ['Linen trousers', 'Olive coat', 'Loafers'],
@@ -59,7 +59,7 @@ export const SIGNS = [
   },
   {
     name: 'Scorpio', dates: 'Oct 23 – Nov 21', flav: '#4a0f22',
-    glyph: 'M3 6v12M3 7c2-2 4 0 4 2v9M7 9c2-2 4 0 4 2v9M11 11c2-2 4 0 4 2v5c0 1 1 2 3 2l3-3M21 17l-3-1',
+    glyph: 'M3 6v13M3 8c1.5-2.5 4-2.5 4 1v10M7 9c1.5-2.5 4-2.5 4 1v9M11 10c1.5-2.5 4-2.5 4 1v6c0 2 1 3 3 3h3.5M19 17.5l2.5 2.5-2.5 2.5',
     colors: [['#5e0f22', 'Burgundy'], ['#9b2a3e', 'Garnet'], ['#1a0a10', 'Black cherry']],
     shapes: ['stiletto', 'almond', 'oval'], style: 'Burgundy velvet cat-eye.',
     outfits: ['Black turtleneck', 'Leather jacket', 'Silver cuffs'],
