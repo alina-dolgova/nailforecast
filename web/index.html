@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NailForecast — your nail colour this month</title>
+<meta name="description" content="Pick your zodiac sign and see this month's nail colours, the shape that suits you, and local artists who can do it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body class="locked">
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<div id="intro" role="presentation">
+  <div class="stamp">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#d8b46a"/><circle cx="32" cy="32" r="24" fill="none" stroke="#14122b" stroke-width="1.5" stroke-dasharray="1 4"/><path d="M32 14c6 0 9 6 9 15v10a9 9 0 0 1-18 0V29c0-9 3-15 9-15z" fill="#14122b"/><circle cx="46" cy="17" r="3" fill="#14122b"/></svg>
+    <span>NailForecast</span>
+  </div>
+  <button id="skip" type="button">Skip intro</button>
+</div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#signs" aria-label="NailForecast home">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#d8b46a"/><path d="M32 14c6 0 9 6 9 15v10a9 9 0 0 1-18 0V29c0-9 3-15 9-15z" fill="#14122b"/><circle cx="46" cy="17" r="3" fill="#14122b"/></svg>
+    <span>NailForecast</span>
+  </a>
+  <nav class="pill" aria-label="Sections">
+    <span class="hl" aria-hidden="true"></span>
+    <a href="#signs" data-sec="signs">Signs</a>
+    <a href="#forecast" data-sec="forecast">Forecast</a>
+    <a href="#hand" data-sec="hand">Try on</a>
+    <a href="#artists" data-sec="artists">Artists</a>
+  </nav>
+  <a class="salon" href="#salons">For salons</a>
+</header>
+
+<main>
+  <!-- 1. Pick your sign -->
+  <section id="signs" class="hero" aria-labelledby="q">
+    <div class="reveal" aria-hidden="true"></div>
+    <div class="rings" aria-hidden="true"></div>
+    <div class="glints" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="arc" id="arc" aria-hidden="true"></div>
+
+    <div class="hero-top">
+      <p class="eyebrow" id="monthLine">Manicure forecast · December 2026</p>
+      <h1 id="q">What colour are your nails this month?</h1>
+    </div>
+
+    <div class="count disp" id="count" aria-hidden="true">09</div>
+
+    <button class="auto" id="auto" type="button" aria-pressed="true">
+      <span class="ring" aria-hidden="true"><svg viewBox="0 0 12 12"><rect class="pa" x="2.5" y="2" width="2.4" height="8" rx="1"/><rect class="pa" x="7.1" y="2" width="2.4" height="8" rx="1"/><path class="pl" d="M3.5 2v8l6-4z"/></svg></span>
+      <span>Autoplay</span>
+    </button>
+
+    <div class="hero-bottom">
+      <p class="dates" id="dates">Nov 22 – Dec 21</p>
+      <h2 class="title disp" id="title" aria-live="polite">Sagittarius</h2>
+      <div class="controls">
+        <button class="round" id="prev" type="button" aria-label="Previous sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9H3M8 4 3 9l5 5"/></svg></button>
+        <button class="cta" id="show" type="button">Show my December nails</button>
+        <button class="round solid" id="next" type="button" aria-label="Next sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></button>
+      </div>
+      <div class="signrow" id="signrow" role="group" aria-label="Or tap your sign"></div>
+    </div>
+  </section>
+
+  <!-- 2. Forecast, pinned; the medallion flips at each step -->
+  <section id="forecast" class="fc" aria-labelledby="fcHead">
+    <div class="pin-back" aria-hidden="true"><div class="fc-num disp" id="fcNum">01</div></div>
+    <div class="pin">
+      <div class="fc-text">
+        <p class="eyebrow" id="fcEyebrow">Sagittarius · December</p>
+        <h2 class="disp" id="fcHead">Your colours</h2>
+        <div class="fc-body" id="fcBody"></div>
+      </div>
+      <div class="fc-med" id="fcMed" aria-hidden="true"></div>
+      <ol class="fc-steps" id="fcSteps" aria-label="Forecast steps">
+        <li><button type="button" data-step="0"><b>01</b> Colours</button></li>
+        <li><button type="button" data-step="1"><b>02</b> The look</button></li>
+        <li><button type="button" data-step="2"><b>03</b> Shape</button></li>
+        <li><button type="button" data-step="3"><b>04</b> Wear it with</button></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 3. Try it on: the 3D hand -->
+  <section id="hand" class="try" aria-labelledby="tryHead">
+    <div class="try-text">
+      <p class="eyebrow" id="tryEyebrow">Sagittarius · December</p>
+      <h2 class="disp" id="tryHead">Try it on</h2>
+      <p class="lead">Tap a shape. Drag the hand to turn it.</p>
+      <div class="shapes" id="shapes" role="group" aria-label="Nail shape"></div>
+      <p class="swline" id="swline"></p>
+    </div>
+    <div class="hand-box" id="handBox" role="img" aria-label="3D hand wearing this month's colours. Drag to turn it.">
+      <p class="loading" id="handLoading">Loading the hand…</p>
+    </div>
+  </section>
+
+  <!-- 4. Artists for this sign only -->
+  <section id="artists" class="artists" aria-labelledby="artHead">
+    <div class="wrap">
+      <div class="art-top">
+        <h2 class="disp" id="artHead">Get your Sagittarius nails</h2>
+        <p>Artists near you who work in these colours. Booking opens the artist's own page.</p>
+      </div>
+      <div class="cards" id="cards"></div>
+      <p class="note">Sample artists for this demo.</p>
+    </div>
+  </section>
+</main>
+
+<footer id="salons" class="foot">
+  <div>
+    <strong>NailForecast</strong>
+    <p>Nail artist in Helsinki, Espoo or Vantaa? Show your work in the monthly forecast.</p>
+  </div>
+  <p class="credits">Hand model: “Male Hand Base Mesh” by Yazid-23 (CGTrader). Forecast text by Gemini.</p>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="dark" aria-hidden="true"></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
