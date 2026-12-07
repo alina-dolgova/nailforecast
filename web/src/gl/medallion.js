@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { MONTH, YEAR } from '../data.js';
 
 const GOLD = '#d8b46a';
-const TEX = 1024;
+const TEX = 1024; // drawing units
+// Phones get half-size textures: 12 medallions x 2 faces x (colour + height) add up fast.
+const PX = matchMedia('(max-width: 820px)').matches ? 512 : 1024;
 
 /** The gold coin body: a lathe profile with a raised rim and a recessed face. */
 function bodyGeometry() {
@@ -22,8 +24,10 @@ export const FACE_Z = 0.13 * 0.55 + 0.002;
 
 function canvas2d() {
   const c = document.createElement('canvas');
-  c.width = c.height = TEX;
-  return [c, c.getContext('2d')];
+  c.width = c.height = PX;
+  const x = c.getContext('2d');
+  x.scale(PX / TEX, PX / TEX);
+  return [c, x];
 }
 
 function dots(x, r, n, rad, col) {

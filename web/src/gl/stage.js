@@ -31,7 +31,7 @@ export function createStage(canvas) {
     const w = innerWidth, h = innerHeight;
     size.w = w; size.h = h;
     size.D = Math.min(2200, Math.max(1000, 1500 * Math.min(w / 1440, h / 900)));
-    renderer.setPixelRatio(Math.min(devicePixelRatio, w < 820 ? 1.75 : 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, w < 820 ? 1.5 : 2));
     renderer.setSize(w, h, false);
     canvas.style.height = h + 'px';
     camera.aspect = w / h;

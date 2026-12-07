@@ -1,6 +1,47 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { SIGNS, MONTH, YEAR } from './src/data.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/**
+ * After the build, write one page per sign (aries.html … pisces.html) next to index.html.
+ * Each has its own title, description and the forecast text in plain HTML, so search
+ * engines and link previews see the sign; the script then opens the arc on that sign.
+ */
+function signPages() {
+  let outDir = 'dist';
+  return {
+    name: 'sign-pages',
+    apply: 'build',
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
+    closeBundle() {
+      const html = readFileSync(resolve(outDir, 'index.html'), 'utf8');
+      for (const s of SIGNS) {
+        const title = `${s.name} nails for ${MONTH} ${YEAR} — NailForecast`;
+        const desc = `${s.name} (${s.dates}) manicure forecast for ${MONTH}: ${s.style} Colours ${s.colors.map((c) => c[1]).join(', ')}. Best shape: ${s.shapes[0]}.`;
+        const page = html
+          .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
+          .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:image" content="photos/${s.name.toLowerCase()}.jpg">`)
+          .replace(/(<p class="dates" id="dates">)[^<]*/, `$1${esc(s.dates)}`)
+          .replace(/(<h2 class="title disp" id="title"[^>]*>)[^<]*/, `$1${esc(s.name)}`)
+          .replace(/(<h2 class="disp" id="fcHead">)[^<]*/, `$1${esc(s.name)}`)
+          .replace(/(<p class="fc-style" id="fcStyle">)[^<]*/, `$1${esc(s.style)}`);
+        writeFileSync(resolve(outDir, `${s.name.toLowerCase()}.html`), page);
+      }
+    },
+  };
+}
 
 export default defineConfig({
   base: './',
   server: { port: 5173 },
+  build: {
+    rollupOptions: {
+      // three.js in its own file: it is cached separately and changes far less often than the site code
+      output: { manualChunks: { three: ['three'] } },
+    },
+  },
+  plugins: [signPages()],
 });

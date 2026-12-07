@@ -60,10 +60,17 @@ function setHeroMode(on) {
   if (on) lenis?.stop(); else lenis?.start();
 }
 
+/** scorpio.html (or ?sign=scorpio) opens on that sign. */
+function signFromUrl() {
+  const q = new URLSearchParams(location.search).get('sign') || location.pathname.split('/').pop().replace(/\.html$/, '');
+  const i = SIGNS.findIndex((s) => s.name.toLowerCase() === q.toLowerCase());
+  return i < 0 ? null : i;
+}
+
 /* ---------- arc ---------- */
 // |k| slots: dx, dy, diameter (in u), tilt rz, turn ry (deg)
 const SLOTS = [[0, 0, 250, 0, 0], [222, 22, 182, 4, 18], [398, 48, 160, 8, 28], [560, 86, 142, 12, 36], [706, 128, 128, 15, 42]];
-let target = currentSignIndex(); // integer arc index of the selected medallion (any integer)
+let target = signFromUrl() ?? currentSignIndex(); // integer arc index of the selected medallion (any integer)
 let pos = target - 2.6; // float: arc index at the centre
 let cur = mod(target, 12); // committed sign
 let slide = null; // {from, to, t0, dur, committed}
@@ -108,12 +115,33 @@ function choose() {
   if (slide) { chooseAfterSlide = true; return; }
   chooseAfterSlide = false;
   away = false;
+  wheel.steps = 0;
+  $('show').classList.remove('nudge');
   setHeroMode(false);
   scrollToEl(fc, 1.9);
 }
 
 /* ---------- wheel turns the arc ---------- */
-const wheel = { acc: 0, t: 0 };
+const wheel = { acc: 0, t: 0, steps: 0 };
+
+/** Visitors who keep scrolling (or swiping) at the top get a clear way down. */
+function nudge() {
+  $('show').classList.add('nudge');
+  $('hint').textContent = fine ? 'Found your sign? Click it to see your nails ↓' : 'Found your sign? Tap it, or swipe up ↓';
+}
+
+/* ---------- phones: a vertical swipe up at the top opens the chosen sign ---------- */
+const swipe = { x: 0, y: 0, on: false };
+addEventListener('touchstart', (e) => {
+  if (!heroMode || e.touches.length !== 1) { swipe.on = false; return; }
+  swipe.on = true; swipe.x = e.touches[0].clientX; swipe.y = e.touches[0].clientY;
+}, { passive: true });
+addEventListener('touchend', (e) => {
+  if (!swipe.on || !heroMode) return;
+  swipe.on = false;
+  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  if (dy < -50 && Math.abs(dy) > 1.3 * Math.abs(dx)) choose();
+}, { passive: true });
 addEventListener('wheel', (e) => {
   if (!heroMode) return;
   e.preventDefault();
@@ -126,6 +154,7 @@ addEventListener('wheel', (e) => {
   if (Math.abs(wheel.acc) >= 60 && Math.abs(target - pos) < 1.5) {
     goTo(target + Math.sign(wheel.acc));
     wheel.acc = 0;
+    if (++wheel.steps === 4) nudge(); // still scrolling: they may expect the page to move
   }
 }, { passive: false });
 
@@ -196,7 +225,7 @@ signRow.addEventListener('click', (e) => {
 $('prev').addEventListener('click', () => goTo(target - 1));
 $('next').addEventListener('click', () => goTo(target + 1));
 $('show').addEventListener('click', choose);
-if (!fine) $('hint').textContent = 'Swipe to turn the signs · tap yours';
+if (!fine) $('hint').textContent = 'Swipe sideways to turn · tap yours';
 
 function commit(i, dir = 1) {
   const changed = i !== cur || !titleEl.textContent;
@@ -206,6 +235,9 @@ function commit(i, dir = 1) {
     setTitle(s.name, dir || 1);
     $('dates').textContent = s.dates;
     startReveal(s.flav);
+    // every sign has its own page (scorpio.html …) for search engines and sharing
+    document.title = `${s.name} nails for ${MONTH} ${YEAR} — NailForecast`;
+    if (import.meta.env.PROD && entered) history.replaceState(null, '', `${s.name.toLowerCase()}.html${location.hash}`);
   }
   signRow.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
   const active = signRow.querySelector(`[data-i="${i}"]`);
@@ -426,6 +458,7 @@ document.fonts?.ready.then(() => { meds.forEach((m, i) => m.paintBack(data[i]));
 /* ---------- frame loop ---------- */
 addEventListener('resize', () => { stage.resize(); navSec = ''; });
 let lastP = -1;
+let drewLast = true;
 
 function frame(now) {
   lenis?.raf(now);
@@ -493,7 +526,7 @@ function frame(now) {
   // nails section coming up: the card turns once more, drops down and becomes the nails
   const nr = nailsSec.getBoundingClientRect(), nb = $('nlBox').getBoundingClientRect();
   const p2 = clamp(1 - nr.top / vh);
-  const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.52 : 0.46));
+  const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.47 : 0.46));
   const nx = nb.left + nb.width / 2, ny = nb.top + nb.height * 0.52;
   if (C && p2 > 0) {
     const e = easeIO(p2);
@@ -519,7 +552,10 @@ function frame(now) {
   nailSet.group.rotation.y = reduce ? 0 : Math.sin(Math.PI * t) * 0.55 * (i % 2 ? -1 : 1) + (1 - smooth(0.6, 1, p2)) * Math.PI * 0.5; // finish the card's turn
 
   if (entered) updateNav();
-  stage.renderer.render(stage.scene, stage.camera);
+  // nothing 3D on screen (artists, footer): draw one empty frame, then let the GPU rest
+  const need = !!(C || show || slide || rv || hero.getBoundingClientRect().bottom > 0);
+  if (need || drewLast) stage.renderer.render(stage.scene, stage.camera);
+  drewLast = need;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
