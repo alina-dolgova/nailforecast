@@ -13,17 +13,20 @@ const SH = {
   'square':      { E: 0.3, flat: 1, taper: 0, r: 0.12 },
   'soft square': { E: 0.32, flat: 1, taper: 0, r: 0.55 },
   'oval':        { E: 0.42, n: 2, m: 0.5 },
-  'almond':      { E: 0.7, n: 1.7, m: 0.72 },
-  'stiletto':    { E: 1.05, n: 1.35, m: 1.15 },
+  'almond':      { E: 0.7, n: 2, m: 0.72 },
+  'stiletto':    { E: 1.05, n: 2, m: 1.05 }, // n = 2: the taper starts gently, no kink where the free edge begins
   'ballerina':   { E: 0.85, flat: 1, taper: 0.42, r: 0.22 },
 };
-const BED = 1, HW = 0.34, ARCH = 0.15, CURVE = 0.06, THICK = 0.035;
-const NS = 64, NT = 28;
+// Proportions of a real press-on: a shallow C-curve across (not a tube), a slight
+// downward sweep along the length, thin at the cuticle and a little thicker at the tip.
+const BED = 1, HW = 0.34, ARCH = 0.06, CURVE = 0.05, THICK = 0.045;
+const NS = 72, NT = 36;
+// The cuticle end is a shallow half-ellipse (depth CUT_ARC) that meets the sides
+// tangentially: a soft U, neither a round capsule end nor a corner.
+const CUT_ARC = 0.2;
 
 function widthAt(u, sh) {
   let f = 1;
-  const b = u / BED;
-  if (b < 0.16) { const q = b / 0.16; f = Math.sqrt(Math.max(0, 1 - (1 - q) ** 2)); }
   if (u > BED) {
     const e = Math.min(1, (u - BED) / sh.E);
     if (sh.flat) {
@@ -37,18 +40,29 @@ function widthAt(u, sh) {
   return Math.max(f, 0);
 }
 
-/** Vertex positions of one shape on the shared grid (top shell then inner shell). */
+// 0 at an edge, rising like a quarter circle to 1: gives the nail a rounded lip
+const lip = (x) => Math.sqrt(Math.min(1, Math.max(0, x)));
+
+/**
+ * Vertex positions of one shape on the shared grid (top shell then inner shell).
+ * The two shells meet along the whole outline, so the edge is a smooth rounded lip
+ * instead of a separate rim with a hard crease.
+ */
 function shapePositions(name) {
   const sh = SH[name], L = BED + sh.E, out = new Float32Array(2 * (NS + 1) * (NT + 1) * 3);
   let k = 0;
   for (const layer of [0, 1]) {
     for (let i = 0; i <= NS; i++) {
       const u = (L * i) / NS, hw = widthAt(u, sh) * HW;
+      const along = Math.min(lip(u / 0.06), lip((L - u) / 0.05)) * (0.55 + 0.45 * Math.min(1, u / BED));
+      const sweep = CURVE * (u / 2) ** 2;
       for (let j = 0; j <= NT; j++) {
         const t = -1 + (2 * j) / NT;
-        const arch = ARCH * (1 - t * t) * Math.min(1, hw / HW + 0.2);
-        const z = arch - CURVE * (u / 2) ** 2 - layer * THICK * (0.4 + 0.6 * (1 - t * t));
-        out[k++] = t * hw; out[k++] = u - 0.9; out[k++] = z;
+        const arch = ARCH * (1 - t * t) * (1 - (1 - hw / HW) ** 2); // eases off smoothly toward a pointed tip (no crease)
+        const th = THICK * Math.min(along, lip((1 - Math.abs(t)) / 0.16));
+        const z = arch - sweep + (layer ? -0.5 : 0.5) * th;
+        const base = CUT_ARC * (1 - Math.sqrt(1 - t * t)) * Math.max(0, 1 - u / (BED * 0.45)); // bends the cuticle edge into a U
+        out[k++] = t * hw; out[k++] = u + base - 0.9; out[k++] = z;
       }
     }
   }
@@ -156,6 +170,28 @@ const DESIGNS = {
   Pisces:      { finish: 'chrome', main: aurora('#2f6b5e', '#b9a3e3', '#ffffff'), accent: aurora('#b9a3e3', '#2f6b5e', '#ffffff') },
 };
 
+/**
+ * A small photo studio for the lacquer to reflect: dark room, one tall softbox up-left
+ * in front, a thin strip light on the right. Gloss then shows a soft product-shot
+ * highlight instead of the flat look a uniform room gives.
+ */
+let studio = null;
+function makeStudio(renderer) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#17131f');
+  const panel = (w, h, x, y, z, k) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); scene.add(m);
+  };
+  panel(1.4, 7, -1.6, 1.2, 4, 2.4); // softbox
+  panel(0.5, 6, 3.4, 0.5, 2.5, 2.2); // strip light
+  panel(8, 1.2, 0, -3.5, 2, 0.35); // faint floor bounce
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(scene, 0.02).texture;
+  pmrem.dispose();
+  return env;
+}
+
 function material(finish, map) {
   const m = new THREE.MeshPhysicalMaterial({ map, transparent: true, color: finish === 'gloss' ? 0xc4c4c4 : 0xffffff });
   const f = {
@@ -166,6 +202,7 @@ function material(finish, map) {
     velvet: { roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 },
   }[finish];
   Object.assign(m, f);
+  if (studio) m.envMap = studio;
   return m;
 }
 
@@ -219,10 +256,14 @@ export function createNailSet() {
 
   /** Fit into a screen box; px = height of the middle nail's longest shape. */
   function place(stage, x, y, h, o, now, mx = 0, my = 0, reduce = false) {
+    if (!studio && o > 0) {
+      studio = makeStudio(stage.renderer);
+      Object.values(mats).flat().forEach((m) => { m.envMap = studio; m.needsUpdate = true; });
+    }
     stage.toWorld(x, y, 0, group.position);
     group.scale.setScalar(h / 2.4);
     const sway = reduce ? 0 : Math.sin(now / 3200) * 0.06;
-    tilt.rotation.set(-0.55 + my * 0.12, sway + mx * 0.25, 0);
+    tilt.rotation.set(-0.18 + my * 0.12, sway + mx * 0.25, 0);
     setOpacity(o);
   }
 
