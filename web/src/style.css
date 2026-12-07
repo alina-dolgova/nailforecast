@@ -122,6 +122,11 @@ html.hero-mode { overflow: hidden; }
 .swatch { display: flex; align-items: center; gap: 10px; }
 .swatch i { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(245,239,230,.55); box-shadow: inset -5px -7px 12px rgba(0,0,0,.25), inset 5px 5px 9px rgba(255,255,255,.3); }
 .swatch b { display: block; font-size: 15px; } .swatch span { font: 11px 'DM Mono', monospace; opacity: .8; }
+.fc-desc { margin: 12px 0 0; font-size: 16px; line-height: 1.6; max-width: 480px; color: rgba(245,239,230,.8); }
+.fc-sub { margin: 24px 0 0; font: 500 12px 'DM Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.wear { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 480px; }
+.wear li { position: relative; padding-left: 22px; font-size: 15.5px; line-height: 1.45; }
+.wear li::before { content: '✦'; position: absolute; left: 0; color: var(--gold); }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
 .tags li { padding: 7px 13px; border-radius: 99px; border: 1.5px solid rgba(245,239,230,.35); font-size: 14px; }
 
@@ -204,7 +209,8 @@ html.hero-mode { overflow: hidden; }
   .fc-card { justify-self: center; height: 56vh; }
   .fc-side { margin-top: 18px; }
   .fc-text h2 { font-size: 30px; margin-top: 6px; }
-  .swatches, .fc-text .tags { margin-top: 14px; }
+  .swatches { margin-top: 14px; }
+  .fc-desc { font-size: 15px; }
   .pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 74px 0 calc(104px + env(safe-area-inset-bottom)); gap: 0; align-content: stretch; }
   .nl-text { max-width: none; padding: 0 18px; }
   .nl-text h2 { font-size: 36px; display: inline-block; vertical-align: middle; margin-right: 10px; }

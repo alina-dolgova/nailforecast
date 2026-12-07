@@ -35,14 +35,17 @@ function signPages() {
       const html = readFileSync(resolve(outDir, 'index.html'), 'utf8');
       for (const s of SIGNS) {
         const title = `${s.name} nails for ${MONTH} ${YEAR} — NailForecast`;
-        const desc = `${s.name} (${s.dates}) manicure forecast for ${MONTH}: ${s.style} Colours ${s.colors.map((c) => c[1]).join(', ')}. Best shape: ${s.shapes[0]}.`;
+        const full = `${s.name} manicure for ${MONTH}: ${s.look}. ${s.description}`;
+        const desc = full.length > 158 ? full.slice(0, full.lastIndexOf(' ', 155)) + '…' : full;
         const page = html
           .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
           .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:image" content="photos/${s.name.toLowerCase()}.jpg">`)
           .replace(/(<p class="dates" id="dates">)[^<]*/, `$1${esc(s.dates)}`)
           .replace(/(<span id="title"[^>]*>)[^<]*/, `$1${esc(s.name)}`)
           .replace(/(<h2 class="disp" id="fcHead">)[^<]*/, `$1${esc(s.name)}`)
-          .replace(/(<p class="fc-style" id="fcStyle">)[^<]*/, `$1${esc(s.style)}`);
+          .replace(/(<p class="fc-style" id="fcStyle">)[^<]*/, `$1${esc(s.look)}`)
+          .replace(/(<p class="fc-desc" id="fcDesc">)[^<]*/, `$1${esc(s.description)}`)
+          .replace(/(<ul class="wear" id="fcWear">)<\/ul>/, `$1${s.outfits.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>`);
         writeFileSync(resolve(outDir, `${s.name.toLowerCase()}.html`), page);
       }
     },

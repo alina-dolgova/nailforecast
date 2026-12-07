@@ -267,7 +267,8 @@ function renderSign(s) {
   $('fcCard').setAttribute('aria-label', `Tarot card: ${s.name} manicure for ${MONTH}, ${s.style}`);
   $('fcEyebrow').textContent = `${s.dates} · ${MONTH} ${YEAR}`;
   $('fcHead').textContent = s.name;
-  $('fcStyle').textContent = s.style;
+  $('fcStyle').textContent = s.look || s.style;
+  $('fcDesc').textContent = s.description || '';
   $('fcColors').innerHTML = s.colors.map(([hex, name]) => `<div class="swatch"><i style="background:${esc(hex)}"></i><div><b>${esc(name)}</b><span>${esc(hex.toUpperCase())}</span></div></div>`).join('');
   $('fcWear').innerHTML = s.outfits.map((x) => `<li>${esc(x)}</li>`).join('');
   // shapes

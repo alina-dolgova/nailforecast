@@ -1,6 +1,8 @@
 // December 2026 fallback forecast. When the FastAPI backend runs
 // (VITE_API_URL), its Gemini forecast replaces colours, shapes, style and outfits.
 
+import { GEMINI_FORECAST } from './forecast-2026-12.js';
+
 export const MONTH = 'December';
 export const YEAR = 2026;
 
@@ -106,6 +108,10 @@ export function currentSignIndex(d = new Date()) {
   return day <= last[m - 1] ? i : (i + 1) % 12;
 }
 
+// Gemini's own words for each sign: look name, description, what to wear with it.
+// (colours, shapes and the hand-painted lacquer above stay as they are)
+for (const s of SIGNS) Object.assign(s, GEMINI_FORECAST[s.name] || {});
+
 /** Merge a live forecast from the backend into a sign, if the API is set and answers. */
 export async function loadLiveForecast(sign) {
   const base = import.meta.env.VITE_API_URL;
@@ -119,7 +125,8 @@ export async function loadLiveForecast(sign) {
       ...sign,
       colors: result.colors.slice(0, 3).map((hex, i) => [hex, names[i] || hex]),
       shapes: result.shape.map((s) => s.toLowerCase()).filter((s) => SHAPES.includes(s)).concat(sign.shapes).slice(0, 3),
-      style: result.description || sign.style,
+      look: result.style || sign.look,
+      description: result.description || sign.description,
       outfits: result.outfits?.length ? result.outfits : sign.outfits,
       photo: result.image?.url,
     };
