@@ -19,3 +19,7 @@ images/
 
 # Template without real keys is allowed
 !.env.example
+
+# build output
+web/.cloudflare/
+web/.vite/
