@@ -5,7 +5,6 @@ import { createStage } from './gl/stage.js';
 import { createMedallion, placeMedallion } from './gl/medallion.js';
 import { createNailSet } from './gl/nailset.js';
 import { createCard } from './gl/card.js';
-import { constellation } from './constellations.js';
 
 /* ---------- helpers ---------- */
 const $ = (id) => document.getElementById(id);
@@ -261,7 +260,6 @@ function commit(i, dir = 1) {
 }
 
 function renderSign(s) {
-  $('nlSky').innerHTML = constellation(s.name, 900, 760);
   const photo = s.photo || photoUrl(s);
   $('show').textContent = `Show my ${MONTH} nails`;
   // forecast
@@ -279,9 +277,6 @@ function renderSign(s) {
   $('nlList').innerHTML = order.map((x, k) => `<li><button type="button" data-k="${k}">${esc(cap(x))}${k ? '' : ' <span class="star" aria-label="best for you">★</span>'}</button></li>`).join('');
   shapeK = -1;
   nailSet.setSign(s.name);
-  // artists
-  $('artHead').textContent = `Get your ${s.name} nails`;
-  renderCards(s);
 }
 
 /* ---------- shapes: scroll morphs the nails ---------- */
@@ -313,70 +308,7 @@ $('nlList').addEventListener('click', (e) => {
   scrollToEl(nailsSec.offsetTop + (+b.dataset.k / (order.length - 1)) * span, 1.2);
 });
 
-/* ---------- artists ---------- */
-// The first artist shows the sign's photo; the other two show press-on sets in the same
-// lacquer, rendered from the 3D nails, so no two cards carry the same picture.
-// poses: [x, y, turn, size] per nail, see picture() in nailset.js
-const ARTISTS = [
-  { name: 'Nails by Aino', area: 'Kallio, Helsinki' },
-  {
-    name: 'Lakka Studio', area: 'Tapiola, Espoo', shape: 0, light: true,
-    poses: [[-0.35, -0.13, 24, 0.2], [-0.19, -0.05, 24, 0.225], [-0.01, 0.02, 24, 0.235], [0.17, 0.07, 24, 0.225], [0.33, 0.1, 24, 0.2]],
-  },
-  {
-    name: 'Kynsi & Co', area: 'Tikkurila, Vantaa', shape: 1, light: false,
-    poses: [null, [-0.3, 0, 9, 0.42], [0.01, 0.07, 0, 0.45], [0.32, 0, -9, 0.42], null],
-  },
-];
-const cardsEl = $('cards');
-let seenCards = false;
-let picturesFor = ''; // sign whose rendered pictures are on the cards
-
-/** Runs at the start of a frame, once the cards are about to come into view. */
-function renderPictures() {
-  const s = data[cur];
-  if (picturesFor === s.name) return;
-  picturesFor = s.name;
-  const imgs = cardsEl.querySelectorAll('.pic img');
-  ARTISTS.forEach(({ poses, shape, light }, i) => {
-    if (!poses) return;
-    imgs[i].src = nailSet.picture(stage, s.shapes[shape], poses, (x, w, h) => {
-      const mix = (c, to, k) => `#${new THREE.Color(c).lerp(new THREE.Color(to), k).getHexString()}`;
-      const g = x.createRadialGradient(w * 0.35, h * 0.25, 0, w * 0.5, h * 0.5, h * 0.8);
-      g.addColorStop(0, light ? mix(s.flav, '#fffaf2', 0.93) : mix(s.flav, '#f3dfca', 0.42));
-      g.addColorStop(1, light ? mix(s.flav, '#efe4d6', 0.72) : mix(s.flav, '#14122b', 0.25));
-      x.fillStyle = g; x.fillRect(0, 0, w, h);
-    });
-  });
-  drewLast = true; // the canvas was used for the pictures: draw the page again
-}
-function renderCards(s) {
-  const photo = s.photo || photoUrl(s);
-  picturesFor = '';
-  cardsEl.innerHTML = ARTISTS.map(({ name, area, poses }) => `<article class="card">
-      <div class="pic"><img ${poses ? '' : `src="${esc(photo)}" `}alt="${esc(s.name)} ${MONTH} ${poses ? 'press-on set' : 'manicure'} by ${esc(name)}"></div>
-      <div class="info"><h3>${esc(name)}</h3><p class="area">${esc(area)}</p><button class="book" type="button">Book this look</button></div>
-    </article>`).join('');
-  cardsEl.querySelectorAll('.card').forEach((c, i) => {
-    if (seenCards) setTimeout(() => c.classList.add('seen'), reduce ? 0 : 80 * i);
-    if (!fine) return;
-    c.addEventListener('pointermove', (e) => {
-      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      c.style.transform = `translateY(-8px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg)`;
-    });
-    c.addEventListener('pointerleave', () => { c.style.transform = ''; });
-  });
-}
-new IntersectionObserver((es, ob) => {
-  if (!es.some((e) => e.isIntersecting)) return;
-  seenCards = true;
-  cardsEl.querySelectorAll('.card').forEach((c, i) => setTimeout(() => c.classList.add('seen'), reduce ? 0 : 80 * i));
-  ob.disconnect();
-}, { threshold: 0.18 }).observe(cardsEl);
-cardsEl.addEventListener('click', (e) => {
-  if (!e.target.closest('.book')) return;
-  toast('In the live site this opens the artist’s own booking page (Timma, Vello or Fresha).');
-});
+/* ---------- short messages ---------- */
 let toastT;
 function toast(msg) {
   const t = $('toast');
@@ -391,10 +323,9 @@ $('saveCard').addEventListener('click', () => {
   card.save().then(() => toast('Card saved to your downloads.'), () => toast('This photo can’t be saved. Take a screenshot of the card instead.'));
 });
 
-/* ---------- footer: every sign with its constellation; a click opens it in place ---------- */
+/* ---------- footer: every sign; a click opens it in place ---------- */
 document.querySelectorAll('.signlinks a').forEach((a) => {
-  const i = SIGNS.findIndex((s) => s.name === a.dataset.sign);
-  a.innerHTML = `${constellation(a.dataset.sign, 160, 110, 2.4)}<span>${a.dataset.sign}</span>`;
+  const i = SIGNS.findIndex((s) => s.name === a.textContent);
   a.addEventListener('click', (e) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return; // a new tab opens the sign's own page
     e.preventDefault();
@@ -492,8 +423,6 @@ function updateNav() {
     const el = $(a.dataset.sec);
     if (el.getBoundingClientRect().top < innerHeight * 0.35) sec = a.dataset.sec;
   }
-  const art = $('artists').getBoundingClientRect();
-  nav.classList.toggle('light', art.top < 60 && art.bottom > 60);
   if (sec === navSec) return;
   navSec = sec;
   pillLinks.forEach((a) => a.classList.toggle('on', a.dataset.sec === sec));
@@ -533,7 +462,6 @@ function frame(now) {
   const vh = stage.size.h;
   const L = layout();
   const y = scrollY;
-  if (!heroMode && $('artists').getBoundingClientRect().top < 1.6 * vh) renderPictures();
 
   // back at the very top after a visit below: the wheel turns the arc again
   if (!heroMode) {
@@ -597,7 +525,6 @@ function frame(now) {
   const p2 = clamp(1 - nr.top / vh);
   const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.47 : 0.5));
   const nx = nb.left + nb.width / 2, ny = nb.top + nb.height * 0.52;
-  $('nlSky').classList.toggle('on', p2 > 0.7);
   if (C && p2 > 0) {
     const e = easeIO(p2);
     C.x = lerp(C.x, nx, e);
@@ -622,7 +549,7 @@ function frame(now) {
   nailSet.group.rotation.y = reduce ? 0 : Math.sin(Math.PI * t) * 0.55 * (i % 2 ? -1 : 1) + (1 - smooth(0.6, 1, p2)) * Math.PI * 0.5; // finish the card's turn
 
   if (entered) updateNav();
-  // nothing 3D on screen (artists, footer): draw one empty frame, then let the GPU rest
+  // nothing 3D on screen (footer): draw one empty frame, then let the GPU rest
   const need = !!(C || show || slide || rv || hero.getBoundingClientRect().bottom > 0);
   if (need || drewLast) stage.renderer.render(stage.scene, stage.camera);
   drewLast = need;

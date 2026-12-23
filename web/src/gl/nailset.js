@@ -392,52 +392,9 @@ export function createNailSet() {
       const [x, y, rz] = m.userData.fan;
       m.position.set(x * k, y * k, (1 - k) * 0.02 * x);
       m.rotation.set(0, TURN * x * k, rz * k);
-      m.visible = true;
     });
-  }
-
-  /**
-   * A still picture of the current sign's nails, for the artist cards. poses: one
-   * [x, y, turn (deg), size] per nail or null to leave it out, in units of the picture's
-   * width from its centre. It draws on the page's own canvas, so call it at the start of a
-   * frame: place(), setSpread() and setShape() then put the set back before anyone sees it.
-   */
-  const CAM = 1; // three.js layer that only this set and the lights are on
-  tilt.traverse((o) => o.layers.enable(CAM));
-  function picture(stage, shape, poses, paintBackdrop) {
-    const { renderer, scene } = stage, gl = renderer.domElement, ratio = renderer.getPixelRatio();
-    const w = Math.floor(Math.min(720, gl.width, gl.height * 0.8)), h = Math.floor(w * 1.25);
-    lightStudio(stage);
-    scene.traverse((o) => { if (o.isLight) o.layers.enable(CAM); });
-    const cam = new THREE.PerspectiveCamera(24, w / h, 0.1, 50);
-    cam.position.z = 1.25 / 2 / Math.tan((12 * Math.PI) / 180); // the picture is 1 unit wide
-    cam.layers.set(CAM);
-    setShape(0, [shape, shape]);
-    setOpacity(1);
-    shadowMat.opacity = 0.4;
-    group.position.set(0, 0, 0); group.rotation.set(0, 0, 0); group.scale.setScalar(1);
-    tilt.rotation.set(-0.12, 0, 0);
-    const sizes = nails.map((m) => m.scale.x);
-    nails.forEach((m, i) => {
-      const p = poses[i];
-      m.visible = !!p;
-      if (!p) return;
-      m.position.set(p[0], p[1], 0);
-      m.rotation.set(0, 0, (p[2] * Math.PI) / 180);
-      m.scale.setScalar(p[3]);
-    });
-    renderer.setViewport(0, 0, w / ratio, h / ratio);
-    renderer.render(scene, cam);
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const x = c.getContext('2d');
-    paintBackdrop(x, w, h);
-    x.drawImage(gl, 0, gl.height - h, w, h, 0, 0, w, h);
-    renderer.setViewport(0, 0, gl.width / ratio, gl.height / ratio);
-    nails.forEach((m, i) => { m.scale.setScalar(sizes[i]); m.visible = true; });
-    return c.toDataURL('image/jpeg', 0.9);
   }
 
   setShape(0);
-  return { group, setSign, setShape, setSpread, place, picture };
+  return { group, setSign, setShape, setSpread, place };
 }

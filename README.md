@@ -9,7 +9,7 @@
   <img src="docs/phone.png" alt="NailForecast on a phone" width="26%">
 </p>
 
-Pick your sign on an arc of gold medallions. The medallion flips into a tarot card that shows this month's manicure, then opens into five 3D press-on nails that morph through six nail shapes. Below that is the sign's forecast, what to wear with it, and a demo list of nail artists. The footer shows all twelve constellations, drawn from real star positions, and the tarot card can be saved as a picture.
+Pick your sign on an arc of gold medallions. The medallion flips into a tarot card that shows this month's manicure, then opens into five 3D press-on nails that morph through six nail shapes. Below that is the sign's forecast, and what to wear with it. The tarot card can be saved as a picture.
 
 ## What's inside
 
@@ -60,4 +60,4 @@ npx wrangler deploy
 
 ---
 
-A portfolio project by Alina Dolgova. The artists and the "For salons" section are demo content.
+A portfolio project by Alina Dolgova. The "For salons" section is demo content.
