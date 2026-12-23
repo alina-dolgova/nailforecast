@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -45,7 +45,7 @@
     <div class="arc" id="arc" aria-hidden="true"></div>
 
     <div class="hero-top">
-      <p class="eyebrow" id="monthLine">Manicure forecast · December 2026</p>
+      <p class="eyebrow" id="monthLine">Manicure forecast for December 2026</p>
       <p class="q" id="q">What colour are your nails this month?</p>
     </div>
 
@@ -57,7 +57,7 @@
         <button class="cta" id="show" type="button">Show my December nails</button>
         <button class="round solid" id="next" type="button" aria-label="Next sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></button>
       </div>
-      <p class="hint" id="hint">Scroll to turn the signs · click yours</p>
+      <p class="hint" id="hint">Scroll to turn the signs, click yours</p>
       <div class="signrow" id="signrow" role="group" aria-label="Or tap your sign"></div>
     </div>
   </section>
@@ -67,22 +67,24 @@
     <div class="fc-card" id="fcCard" role="img" aria-label="Tarot card with this month's manicure"></div>
     <div class="fc-side">
       <div class="fc-text">
-        <p class="eyebrow" id="fcEyebrow">Sagittarius · December 2026</p>
+        <p class="eyebrow" id="fcEyebrow">Nov 22 – Dec 21</p>
         <h2 class="disp" id="fcHead">Sagittarius</h2>
         <p class="fc-style" id="fcStyle"></p>
         <p class="fc-desc" id="fcDesc"></p>
         <div class="swatches" id="fcColors"></div>
         <h3 class="fc-sub">Wear it with</h3>
         <ul class="wear" id="fcWear"></ul>
+        <button class="save" id="saveCard" type="button">Save my card</button>
       </div>
     </div>
   </section>
 
   <!-- 3. Shapes: scrolling morphs the nails from shape to shape -->
   <section id="nails" class="nails" aria-labelledby="nlHead">
+    <div class="nl-sky" id="nlSky" aria-hidden="true"></div>
     <div class="pin">
       <div class="nl-text">
-        <p class="eyebrow" id="nlEyebrow">Sagittarius · December</p>
+        <p class="eyebrow" id="nlEyebrow">Sagittarius nails in</p>
         <h2 class="disp" id="nlHead">Ballerina</h2>
         <p class="nl-note" id="nlNote">Best for you</p>
         <ol class="nl-list" id="nlList" aria-label="Nail shapes"></ol>
@@ -105,29 +107,28 @@
   </section>
 </main>
 
-<footer id="salons" class="foot">
-  <div>
-    <strong>NailForecast</strong>
-    <p>Nail artist in Helsinki, Espoo or Vantaa? Show your work in the monthly forecast.</p>
-  </div>
-  <nav class="signlinks" aria-label="Forecasts by sign">
-    <h2>Manicure forecast by sign</h2>
+<footer class="foot">
+  <nav class="signlinks" aria-labelledby="friendHead">
+    <h2 class="disp" id="friendHead">Check a friend's sign</h2>
     <ul>
-      <li><a href="aries.html">Aries</a></li>
-      <li><a href="taurus.html">Taurus</a></li>
-      <li><a href="gemini.html">Gemini</a></li>
-      <li><a href="cancer.html">Cancer</a></li>
-      <li><a href="leo.html">Leo</a></li>
-      <li><a href="virgo.html">Virgo</a></li>
-      <li><a href="libra.html">Libra</a></li>
-      <li><a href="scorpio.html">Scorpio</a></li>
-      <li><a href="sagittarius.html">Sagittarius</a></li>
-      <li><a href="capricorn.html">Capricorn</a></li>
-      <li><a href="aquarius.html">Aquarius</a></li>
-      <li><a href="pisces.html">Pisces</a></li>
+      <li><a href="aries.html" data-sign="Aries">Aries</a></li>
+      <li><a href="taurus.html" data-sign="Taurus">Taurus</a></li>
+      <li><a href="gemini.html" data-sign="Gemini">Gemini</a></li>
+      <li><a href="cancer.html" data-sign="Cancer">Cancer</a></li>
+      <li><a href="leo.html" data-sign="Leo">Leo</a></li>
+      <li><a href="virgo.html" data-sign="Virgo">Virgo</a></li>
+      <li><a href="libra.html" data-sign="Libra">Libra</a></li>
+      <li><a href="scorpio.html" data-sign="Scorpio">Scorpio</a></li>
+      <li><a href="sagittarius.html" data-sign="Sagittarius">Sagittarius</a></li>
+      <li><a href="capricorn.html" data-sign="Capricorn">Capricorn</a></li>
+      <li><a href="aquarius.html" data-sign="Aquarius">Aquarius</a></li>
+      <li><a href="pisces.html" data-sign="Pisces">Pisces</a></li>
     </ul>
   </nav>
-  <p class="credits">Forecast text by Gemini.</p>
+  <div class="foot-end" id="salons">
+    <p><strong>Nail artist in Helsinki, Espoo or Vantaa?</strong> Show your work in the monthly forecast.</p>
+    <p>Forecast text by Gemini.</p>
+  </div>
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
