@@ -297,7 +297,13 @@ function showShape(k) {
     $('nlNote').classList.toggle('off', !note);
   };
   if (first) apply(); else crossfade($('nlHead'), apply, 180);
-  $('nlList').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.k === k));
+  const list = $('nlList');
+  list.querySelectorAll('button').forEach((b) => {
+    const on = +b.dataset.k === k;
+    b.classList.toggle('on', on);
+    // phones: the shapes are one swipeable row, keep the current one in view
+    if (on && list.scrollWidth > list.clientWidth) list.scrollTo({ left: b.offsetLeft - list.offsetLeft - (list.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+  });
 }
 $('nlList').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -306,13 +312,47 @@ $('nlList').addEventListener('click', (e) => {
 });
 
 /* ---------- artists ---------- */
-const ARTISTS = [['Nails by Aino', 'Helsinki · Kallio', '50% 50%', 1], ['Lakka Studio', 'Espoo · Tapiola', '35% 65%', 1.35], ['Kynsi & Co', 'Vantaa · Tikkurila', '65% 35%', 1.6]];
+// The first artist shows the sign's photo; the other two show press-on sets in the same
+// lacquer, rendered from the 3D nails, so no two cards carry the same picture.
+// poses: [x, y, turn, size] per nail, see picture() in nailset.js
+const ARTISTS = [
+  { name: 'Nails by Aino', area: 'Helsinki · Kallio' },
+  {
+    name: 'Lakka Studio', area: 'Espoo · Tapiola', shape: 0, light: true,
+    poses: [[-0.35, -0.13, 24, 0.2], [-0.19, -0.05, 24, 0.225], [-0.01, 0.02, 24, 0.235], [0.17, 0.07, 24, 0.225], [0.33, 0.1, 24, 0.2]],
+  },
+  {
+    name: 'Kynsi & Co', area: 'Vantaa · Tikkurila', shape: 1, light: false,
+    poses: [null, [-0.3, 0, 9, 0.42], [0.01, 0.07, 0, 0.45], [0.32, 0, -9, 0.42], null],
+  },
+];
 const cardsEl = $('cards');
 let seenCards = false;
+let picturesFor = ''; // sign whose rendered pictures are on the cards
+
+/** Runs at the start of a frame, once the cards are about to come into view. */
+function renderPictures() {
+  const s = data[cur];
+  if (picturesFor === s.name) return;
+  picturesFor = s.name;
+  const imgs = cardsEl.querySelectorAll('.pic img');
+  ARTISTS.forEach(({ poses, shape, light }, i) => {
+    if (!poses) return;
+    imgs[i].src = nailSet.picture(stage, s.shapes[shape], poses, (x, w, h) => {
+      const mix = (c, to, k) => `#${new THREE.Color(c).lerp(new THREE.Color(to), k).getHexString()}`;
+      const g = x.createRadialGradient(w * 0.35, h * 0.25, 0, w * 0.5, h * 0.5, h * 0.8);
+      g.addColorStop(0, light ? mix(s.flav, '#fffaf2', 0.93) : mix(s.flav, '#f3dfca', 0.42));
+      g.addColorStop(1, light ? mix(s.flav, '#efe4d6', 0.72) : mix(s.flav, '#14122b', 0.25));
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+    });
+  });
+  drewLast = true; // the canvas was used for the pictures: draw the page again
+}
 function renderCards(s) {
   const photo = s.photo || photoUrl(s);
-  cardsEl.innerHTML = ARTISTS.map(([name, area, at, zoom]) => `<article class="card">
-      <div class="pic"><img src="${esc(photo)}" alt="${esc(s.name)} ${MONTH} manicure by ${esc(name)}" loading="lazy" style="object-position:${at};transform:scale(${zoom});transform-origin:${at}">
+  picturesFor = '';
+  cardsEl.innerHTML = ARTISTS.map(({ name, area, poses }) => `<article class="card">
+      <div class="pic"><img ${poses ? '' : `src="${esc(photo)}" `}alt="${esc(s.name)} ${MONTH} ${poses ? 'press-on set' : 'manicure'} by ${esc(name)}">
         <span class="badge">${esc(s.name.toUpperCase())} · ${MONTH.toUpperCase()}</span><span class="who" aria-hidden="true">${esc(name[0])}</span></div>
       <div class="info"><h3>${esc(name)}</h3><p class="area">${esc(area)}</p><button class="book" type="button">Book this look</button></div>
     </article>`).join('');
@@ -474,6 +514,7 @@ function frame(now) {
   const vh = stage.size.h;
   const L = layout();
   const y = scrollY;
+  if (!heroMode && $('artists').getBoundingClientRect().top < 1.6 * vh) renderPictures();
 
   // back at the very top after a visit below: the wheel turns the arc again
   if (!heroMode) {
@@ -535,7 +576,7 @@ function frame(now) {
   // nails section coming up: the card turns once more, drops down and becomes the nails
   const nr = nailsSec.getBoundingClientRect(), nb = $('nlBox').getBoundingClientRect();
   const p2 = clamp(1 - nr.top / vh);
-  const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.47 : 0.46));
+  const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.47 : 0.5));
   const nx = nb.left + nb.width / 2, ny = nb.top + nb.height * 0.52;
   if (C && p2 > 0) {
     const e = easeIO(p2);

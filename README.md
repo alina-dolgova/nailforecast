@@ -25,7 +25,7 @@ The public site is fully static and hosted on Cloudflare. Each month's Gemini fo
 ## 3D details
 
 - **Medallions:** lathe-turned gold coins with an enamel face. The glyph is a canvas texture with a bump map.
-- **Nails:** a shared parametric grid gives the cuticle curve, side arch, rolled free edge and real thickness. Because every shape uses the same grid, square, soft square, oval, almond, stiletto and ballerina morph smoothly into each other. The gloss comes from a physical clear-coat material that reflects a custom "studio" environment (softbox and strip light).
+- **Nails:** a shared parametric grid gives the cuticle curve, side arch, rolled free edge and real thickness. Because every shape uses the same grid, square, soft square, oval, almond, stiletto and ballerina morph smoothly into each other. The gloss comes from a physical clear-coat material that reflects a custom "studio" environment (softbox and strip light). Copper lines, gold flakes and glitter are painted into a metalness map, so they shine like foil.
 - **Performance:** three.js loads as its own chunk. On phones, textures are smaller and the pixel ratio is capped, and nothing renders while no 3D object is on screen.
 
 ## Run it locally
@@ -49,10 +49,13 @@ Then start the site with `VITE_API_URL=http://localhost:8000`.
 
 ## Deploy
 
+Cloudflare Workers Builds deploys every push to `main`, once the Worker is connected to this repository (Settings → Builds). Settings: root directory `web`, build command `npm run build`, deploy command `npx wrangler deploy`. The Worker's name and assets folder are in `web/wrangler.jsonc`.
+
+By hand, from `web/`:
+
 ```bash
-cd web
 npm run build
-cf deploy dist       # Cloudflare cf CLI, static assets only
+npx wrangler deploy
 ```
 
 ---
