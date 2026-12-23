@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NailForecast — your nail colour this month</title>
-<meta name="description" content="Pick your zodiac sign and see this month's nail colours, the shapes that suit you, and local artists who can do it.">
+<meta name="description" content="Pick your zodiac sign and see this month's nail colours, the shapes that suit you, and what to wear with them.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -32,7 +32,6 @@
     <a href="#signs" data-sec="signs">Signs</a>
     <a href="#forecast" data-sec="forecast">Forecast</a>
     <a href="#nails" data-sec="nails">Shapes</a>
-    <a href="#artists" data-sec="artists">Artists</a>
   </nav>
   <a class="salon" href="#salons">For salons</a>
 </header>
@@ -45,7 +44,7 @@
     <div class="arc" id="arc" aria-hidden="true"></div>
 
     <div class="hero-top">
-      <p class="eyebrow" id="monthLine">Manicure forecast · December 2026</p>
+      <p class="eyebrow" id="monthLine">Manicure forecast for December 2026</p>
       <p class="q" id="q">What colour are your nails this month?</p>
     </div>
 
@@ -57,7 +56,7 @@
         <button class="cta" id="show" type="button">Show my December nails</button>
         <button class="round solid" id="next" type="button" aria-label="Next sign"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5"/></svg></button>
       </div>
-      <p class="hint" id="hint">Scroll to turn the signs · click yours</p>
+      <p class="hint" id="hint">Scroll to turn the signs, click yours</p>
       <div class="signrow" id="signrow" role="group" aria-label="Or tap your sign"></div>
     </div>
   </section>
@@ -67,13 +66,14 @@
     <div class="fc-card" id="fcCard" role="img" aria-label="Tarot card with this month's manicure"></div>
     <div class="fc-side">
       <div class="fc-text">
-        <p class="eyebrow" id="fcEyebrow">Sagittarius · December 2026</p>
+        <p class="eyebrow" id="fcEyebrow">Nov 22 – Dec 21</p>
         <h2 class="disp" id="fcHead">Sagittarius</h2>
         <p class="fc-style" id="fcStyle"></p>
         <p class="fc-desc" id="fcDesc"></p>
         <div class="swatches" id="fcColors"></div>
         <h3 class="fc-sub">Wear it with</h3>
         <ul class="wear" id="fcWear"></ul>
+        <button class="save" id="saveCard" type="button">Save my card</button>
       </div>
     </div>
   </section>
@@ -82,7 +82,7 @@
   <section id="nails" class="nails" aria-labelledby="nlHead">
     <div class="pin">
       <div class="nl-text">
-        <p class="eyebrow" id="nlEyebrow">Sagittarius · December</p>
+        <p class="eyebrow" id="nlEyebrow">Sagittarius nails in</p>
         <h2 class="disp" id="nlHead">Ballerina</h2>
         <p class="nl-note" id="nlNote">Best for you</p>
         <ol class="nl-list" id="nlList" aria-label="Nail shapes"></ol>
@@ -92,26 +92,11 @@
     </div>
   </section>
 
-  <!-- 4. Where to get it done: artists for this sign only -->
-  <section id="artists" class="artists" aria-labelledby="artHead">
-    <div class="wrap">
-      <div class="art-top">
-        <h2 class="disp" id="artHead">Get your Sagittarius nails</h2>
-        <p>Artists near you who work in these colours. Booking opens the artist's own page.</p>
-      </div>
-      <div class="cards" id="cards"></div>
-      <p class="note">Sample artists for this demo.</p>
-    </div>
-  </section>
 </main>
 
-<footer id="salons" class="foot">
-  <div>
-    <strong>NailForecast</strong>
-    <p>Nail artist in Helsinki, Espoo or Vantaa? Show your work in the monthly forecast.</p>
-  </div>
-  <nav class="signlinks" aria-label="Forecasts by sign">
-    <h2>Manicure forecast by sign</h2>
+<footer class="foot">
+  <nav class="signlinks" aria-labelledby="friendHead">
+    <h2 class="disp" id="friendHead">Check a friend's sign</h2>
     <ul>
       <li><a href="aries.html">Aries</a></li>
       <li><a href="taurus.html">Taurus</a></li>
@@ -127,7 +112,10 @@
       <li><a href="pisces.html">Pisces</a></li>
     </ul>
   </nav>
-  <p class="credits">Forecast text by Gemini.</p>
+  <div class="foot-end" id="salons">
+    <p><strong>Nail artist in Helsinki, Espoo or Vantaa?</strong> Show your work in the monthly forecast.</p>
+    <p>Forecast text by Gemini.</p>
+  </div>
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>

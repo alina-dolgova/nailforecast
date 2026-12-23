@@ -1,0 +1,10 @@
+{
+  // "name" must stay equal to the Worker's name in the Cloudflare dashboard:
+  // it is the first part of nailforecast.zodiac-nails.workers.dev
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nailforecast",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": { "directory": "./dist" }
+}

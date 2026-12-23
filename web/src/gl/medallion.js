@@ -56,9 +56,11 @@ function glyph(x, path, scale, color, width) {
 function frontMaps(sign) {
   const [c, x] = canvas2d();
   const g = x.createRadialGradient(TEX * 0.4, TEX * 0.35, 0, TEX / 2, TEX / 2, TEX / 2);
-  g.addColorStop(0, '#3b3375');
-  g.addColorStop(0.7, '#1e1a40');
-  g.addColorStop(1, '#120f26');
+  // enamel in the sign's own colour, so the arc reads as twelve different months of lacquer
+  const mix = (to, k) => `#${new THREE.Color(sign.flav).lerp(new THREE.Color(to), k).getHexString()}`;
+  g.addColorStop(0, mix('#ffffff', 0.16));
+  g.addColorStop(0.65, sign.flav);
+  g.addColorStop(1, mix('#0c0a1c', 0.7));
   x.fillStyle = g;
   x.fillRect(0, 0, TEX, TEX);
   x.strokeStyle = GOLD; x.lineWidth = 10;

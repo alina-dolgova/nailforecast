@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { YEAR } from '../data.js';
 
 /**
  * A tarot card: the front shows this month's manicure photo under an arch,
@@ -92,8 +93,8 @@ function drawFront(x, sign, img, month) {
   const name = sign.name.toUpperCase();
   const fit = Math.min(1, (CW - 120) / x.measureText(name).width);
   x.save(); x.translate(CW / 2, CH - 84); x.scale(fit, 1); x.fillText(name, 0, 0); x.restore();
-  x.font = '500 20px "DM Mono", monospace';
-  x.fillText(month.toUpperCase().split('').join(' '), CW / 2, CH - 50);
+  x.font = '500 24px Onest, sans-serif';
+  x.fillText(`${month} ${YEAR}`, CW / 2, CH - 48);
 }
 
 function drawBack(x) {
@@ -174,5 +175,18 @@ export function createCard() {
   }
   function hide() { group.visible = false; }
 
-  return { group, setSign, repaint, place, hide };
+  /** The front of the card as a PNG file, to keep or share. */
+  const save = () => new Promise((done, fail) => {
+    fc.toBlob((b) => {
+      if (!b) { fail(new Error('The card could not be turned into a picture')); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `${sign.name}-${month}-${YEAR}-nails.png`.toLowerCase();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      done();
+    }, 'image/png');
+  });
+
+  return { group, setSign, repaint, place, hide, save };
 }

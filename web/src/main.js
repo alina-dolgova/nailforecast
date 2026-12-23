@@ -231,7 +231,7 @@ signRow.addEventListener('click', (e) => {
 $('prev').addEventListener('click', () => goTo(target - 1));
 $('next').addEventListener('click', () => goTo(target + 1));
 $('show').addEventListener('click', choose);
-if (!fine) $('hint').textContent = 'Swipe sideways to turn · tap yours';
+if (!fine) $('hint').textContent = 'Swipe sideways to turn, tap yours';
 
 let shownOnce = false;
 function commit(i, dir = 1) {
@@ -265,21 +265,18 @@ function renderSign(s) {
   // forecast
   card.setSign(s, photo, MONTH);
   $('fcCard').setAttribute('aria-label', `Tarot card: ${s.name} manicure for ${MONTH}, ${s.style}`);
-  $('fcEyebrow').textContent = `${s.dates} · ${MONTH} ${YEAR}`;
+  $('fcEyebrow').textContent = s.dates;
   $('fcHead').textContent = s.name;
   $('fcStyle').textContent = s.look || s.style;
   $('fcDesc').textContent = s.description || '';
-  $('fcColors').innerHTML = s.colors.map(([hex, name]) => `<div class="swatch"><i style="background:${esc(hex)}"></i><div><b>${esc(name)}</b><span>${esc(hex.toUpperCase())}</span></div></div>`).join('');
+  $('fcColors').innerHTML = s.colors.map(([hex, name]) => `<div class="swatch"><i style="--c:${esc(hex)}"></i>${esc(name)}</div>`).join('');
   $('fcWear').innerHTML = s.outfits.map((x) => `<li>${esc(x)}</li>`).join('');
   // shapes
-  $('nlEyebrow').textContent = `${s.name} · ${MONTH}`;
+  $('nlEyebrow').textContent = `${s.name} nails in`;
   order = [s.shapes[0], ...SHAPES.filter((x) => x !== s.shapes[0])];
   $('nlList').innerHTML = order.map((x, k) => `<li><button type="button" data-k="${k}">${esc(cap(x))}${k ? '' : ' <span class="star" aria-label="best for you">★</span>'}</button></li>`).join('');
   shapeK = -1;
   nailSet.setSign(s.name);
-  // artists
-  $('artHead').textContent = `Get your ${s.name} nails`;
-  renderCards(s);
 }
 
 /* ---------- shapes: scroll morphs the nails ---------- */
@@ -297,7 +294,13 @@ function showShape(k) {
     $('nlNote').classList.toggle('off', !note);
   };
   if (first) apply(); else crossfade($('nlHead'), apply, 180);
-  $('nlList').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.k === k));
+  const list = $('nlList');
+  list.querySelectorAll('button').forEach((b) => {
+    const on = +b.dataset.k === k;
+    b.classList.toggle('on', on);
+    // phones: the shapes are one swipeable row, keep the current one in view
+    if (on && list.scrollWidth > list.clientWidth) list.scrollTo({ left: b.offsetLeft - list.offsetLeft - (list.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+  });
 }
 $('nlList').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -305,38 +308,7 @@ $('nlList').addEventListener('click', (e) => {
   scrollToEl(nailsSec.offsetTop + (+b.dataset.k / (order.length - 1)) * span, 1.2);
 });
 
-/* ---------- artists ---------- */
-const ARTISTS = [['Nails by Aino', 'Helsinki · Kallio', '50% 50%', 1], ['Lakka Studio', 'Espoo · Tapiola', '35% 65%', 1.35], ['Kynsi & Co', 'Vantaa · Tikkurila', '65% 35%', 1.6]];
-const cardsEl = $('cards');
-let seenCards = false;
-function renderCards(s) {
-  const photo = s.photo || photoUrl(s);
-  cardsEl.innerHTML = ARTISTS.map(([name, area, at, zoom]) => `<article class="card">
-      <div class="pic"><img src="${esc(photo)}" alt="${esc(s.name)} ${MONTH} manicure by ${esc(name)}" loading="lazy" style="object-position:${at};transform:scale(${zoom});transform-origin:${at}">
-        <span class="badge">${esc(s.name.toUpperCase())} · ${MONTH.toUpperCase()}</span><span class="who" aria-hidden="true">${esc(name[0])}</span></div>
-      <div class="info"><h3>${esc(name)}</h3><p class="area">${esc(area)}</p><button class="book" type="button">Book this look</button></div>
-    </article>`).join('');
-  cardsEl.querySelectorAll('.card').forEach((c, i) => {
-    if (seenCards) setTimeout(() => c.classList.add('seen'), reduce ? 0 : 80 * i);
-    if (!fine) return;
-    c.addEventListener('pointermove', (e) => {
-      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      c.style.transform = `translateY(-8px) rotateX(${-y * 10}deg) rotateY(${x * 10}deg)`;
-      c.style.boxShadow = '0 24px 40px -18px rgba(40,30,20,.35)';
-    });
-    c.addEventListener('pointerleave', () => { c.style.transform = ''; c.style.boxShadow = ''; });
-  });
-}
-new IntersectionObserver((es, ob) => {
-  if (!es.some((e) => e.isIntersecting)) return;
-  seenCards = true;
-  cardsEl.querySelectorAll('.card').forEach((c, i) => setTimeout(() => c.classList.add('seen'), reduce ? 0 : 80 * i));
-  ob.disconnect();
-}, { threshold: 0.18 }).observe(cardsEl);
-cardsEl.addEventListener('click', (e) => {
-  if (!e.target.closest('.book')) return;
-  toast('In the live site this opens the artist’s own booking page (Timma, Vello or Fresha).');
-});
+/* ---------- short messages ---------- */
 let toastT;
 function toast(msg) {
   const t = $('toast');
@@ -345,6 +317,24 @@ function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => t.classList.remove('show'), 3200);
 }
+
+/* ---------- save the tarot card ---------- */
+$('saveCard').addEventListener('click', () => {
+  card.save().then(() => toast('Card saved to your downloads.'), () => toast('This photo can’t be saved. Take a screenshot of the card instead.'));
+});
+
+/* ---------- footer: every sign; a click opens it in place ---------- */
+document.querySelectorAll('.signlinks a').forEach((a) => {
+  const i = SIGNS.findIndex((s) => s.name === a.textContent);
+  a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // a new tab opens the sign's own page
+    e.preventDefault();
+    slide = null;
+    target = pos = arcIndexOf(i);
+    commit(i);
+    scrollToEl(fc.offsetTop, 1.6); // a number: the new text can shift the page under a measured element
+  });
+});
 
 /* ---------- drag the arc, click a medallion to choose ---------- */
 const arcEl = $('arc');
@@ -433,8 +423,6 @@ function updateNav() {
     const el = $(a.dataset.sec);
     if (el.getBoundingClientRect().top < innerHeight * 0.35) sec = a.dataset.sec;
   }
-  const art = $('artists').getBoundingClientRect();
-  nav.classList.toggle('light', art.top < 60 && art.bottom > 60);
   if (sec === navSec) return;
   navSec = sec;
   pillLinks.forEach((a) => a.classList.toggle('on', a.dataset.sec === sec));
@@ -457,7 +445,7 @@ history.scrollRestoration = 'manual';
 scrollTo(0, 0);
 root.style.setProperty('--flav', SIGNS[cur].flav);
 commit(cur, 1);
-$('monthLine').textContent = `Manicure forecast · ${MONTH} ${YEAR}`;
+$('monthLine').textContent = `Manicure forecast for ${MONTH} ${YEAR}`;
 $('skip').addEventListener('click', enter);
 if (reduce) enter();
 else setTimeout(enter, 1500);
@@ -535,7 +523,7 @@ function frame(now) {
   // nails section coming up: the card turns once more, drops down and becomes the nails
   const nr = nailsSec.getBoundingClientRect(), nb = $('nlBox').getBoundingClientRect();
   const p2 = clamp(1 - nr.top / vh);
-  const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.47 : 0.46));
+  const nailH = Math.min(nb.height * 0.8, nb.width * (stage.size.w < 820 ? 0.47 : 0.5));
   const nx = nb.left + nb.width / 2, ny = nb.top + nb.height * 0.52;
   if (C && p2 > 0) {
     const e = easeIO(p2);
@@ -561,7 +549,7 @@ function frame(now) {
   nailSet.group.rotation.y = reduce ? 0 : Math.sin(Math.PI * t) * 0.55 * (i % 2 ? -1 : 1) + (1 - smooth(0.6, 1, p2)) * Math.PI * 0.5; // finish the card's turn
 
   if (entered) updateNav();
-  // nothing 3D on screen (artists, footer): draw one empty frame, then let the GPU rest
+  // nothing 3D on screen (footer): draw one empty frame, then let the GPU rest
   const need = !!(C || show || slide || rv || hero.getBoundingClientRect().bottom > 0);
   if (need || drewLast) stage.renderer.render(stage.scene, stage.camera);
   drewLast = need;
